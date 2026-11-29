@@ -4,7 +4,7 @@ short-title: "Metadata on an approved document without a new version: use CSOM `
 summary: On a no-script site bNewDocumentUpdate:true and UpdateOverwriteVersion fail, bNewDocumentUpdate:false creates a minor draft; CSOM ListItem.SystemUpdate writes text, number, choice and date without touching version, approval or Modified
 tags: [rest-api, csom, versioning, content-approval, noscript]
 applies-to: SharePoint Online (REST + CSOM ProcessQuery)
-last-reviewed: 2026-11-27
+last-reviewed: 2026-11-29
 ---
 
 # Writing metadata to an approved document without a new version: `ValidateUpdateListItem` breaks approval or fails with „Additions … blocked“ — CSOM `SystemUpdate` works
@@ -61,4 +61,4 @@ XML-escape the values (`&`, `<`, `>`, `"`). A Choice column takes the choice tex
 
 - Metadata that must not disturb approval → `SystemUpdate`, written after approval.
 - Never treat the HTTP status of either `ValidateUpdateListItem` or `ProcessQuery` as success – read the body.
-- Assumption, not measured: the „Additions … blocked“ errors come from the missing `AddAndCustomizePages` right on no-script sites; a site with custom scripts allowed was not measured.
+- Assumption, not measured: the „Additions … blocked“ errors come from the missing `AddAndCustomizePages` right on no-script sites; a site with custom scripts allowed was not measured. **Not true in general (2026-11-29):** on another no-script site, `bNewDocumentUpdate: true` writing *Created By / Modified By / Created / Modified* went through in every library setup – what changes is the item's version and approval state, see [validateupdatelistitem-no-new-version-depends-on-item-state.md](validateupdatelistitem-no-new-version-depends-on-item-state.md).
