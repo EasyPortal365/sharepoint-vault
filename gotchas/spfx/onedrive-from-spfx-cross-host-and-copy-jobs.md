@@ -4,7 +4,7 @@ short-title: OneDrive to SharePoint from SPFx
 summary: "An SPFx page on `<tenant>.sharepoint.com` cannot call `<tenant>-my.sharepoint.com` (CORS) and cannot get a SharePoint token, but `CreateCopyJobs` called on the DESTINATION site accepts a OneDrive source and keeps version history and dates; granting an admin access to someone else's OneDrive is not possible from the browser (Tenant CSOM only on -admin) and needs an app-only identity"
 tags: [spfx, onedrive, copy-move-api, cors, migration]
 applies-to: SharePoint Online, OneDrive for Business, SharePoint Framework
-last-reviewed: 2026-11-27
+last-reviewed: 2026-11-29
 ---
 
 # OneDrive → SharePoint from an SPFx app
@@ -76,6 +76,20 @@ Measured on a second user's OneDrive with a test folder. The admin was removed a
 | Same with `MoveButKeepSource: false` | The source file is deleted right after the job. For "delete only after checking", copy first, check, then delete the source with Graph `DELETE /users/{upn}/drive/items/{id}` (`204`, goes to the OneDrive recycle bin) |
 | Source file with an organization view link, then copied | The destination file has `HasUniqueRoleAssignments: false` – sharing links are not carried over |
 | Removing yourself as site collection admin | Works only where you are admin (REST on the `-my` host: `/_api/web/getuserbyid(<id>)` with `X-HTTP-Method: MERGE` and `{ "__metadata": { "type": "SP.User" }, "IsSiteAdmin": false }`; `siteusers(<id>)` with MERGE returned 404). From a page on `<tenant>.sharepoint.com` this is cross-origin, so the app cannot do it |
+
+## End-to-end run from an app (Graph source, copy job, delete after check)
+
+Measured with an app that lists the OneDrive through delegated Graph, starts the copy on the destination site and deletes the originals through Graph after checking the destination. Test folder: two files (one with two versions), a subfolder and an empty subfolder. Everything was removed afterwards.
+
+| Step | Result |
+|---|---|
+| `GET /users/{upn}/drive` for a user who never got a OneDrive | `404 ResourceNotFound` – `User's mysite not found.` (not 403), so "no OneDrive" and "no access" can be told apart |
+| `GET /sites/<tenant>-my.sharepoint.com:/personal/<user>` without access (the path you need for deleted accounts) | `403 accessDenied` – same signal as `/users/{upn}/drive` |
+| `GET /drive/root/delta?$select=id,name,size,folder,file,parentReference,...` | `$select` is honored; on OneDrive for Business `parentReference` also carries `path` |
+| Graph `GET /drive/items/{id}/versions` | Includes the **current** version (2.0 and 1.0). SharePoint REST `/versions` on the copied file returns only the history (1.0). Subtract one when you compare counts |
+| `CreateCopyJobs` with a **folder** as the source | Empty subfolders are copied too – but after the job already reports completion. Creating "missing" empty folders right after the job failed with `500 … not found` (parent not there yet), and the job then created them itself. Create or fix folders only after the destination has settled (re-read until the item count stops changing) |
+| Destination after the run | Created/Modified kept to the second, version 2.0 with history 1.0, Created By/Modified By as in the source |
+| Removing yourself as site collection admin from a page opened on the `-my` site itself | `POST /_api/web/siteusers/getbyid(<id>)` with `X-HTTP-Method: MERGE`, `odata=nometadata` and `{ "IsSiteAdmin": false }` took effect (Graph `/users/{upn}/drive` returned 403 afterwards; the response status itself was not captured) |
 
 ## Not measured
 
