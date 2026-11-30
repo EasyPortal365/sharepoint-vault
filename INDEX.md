@@ -2,7 +2,7 @@
 
 Every single thing in the vault, on one page. Section names link to folder READMEs; leaves link straight to the content.
 
-*Last updated: 2026-11-29*
+*Last updated: 2026-11-30*
 
 - 🧰 **[scripts/](scripts/)** — PowerShell scripts with comment-based help, read-only unless stated
   - [Terminal animations](scripts/media/) — the writing scripts as an animated PowerShell console; plain SVG, no JavaScript, respects `prefers-reduced-motion`
@@ -448,6 +448,7 @@ Every single thing in the vault, on one page. Section names link to folder READM
     - [Rewriting git history to remove sensitive values – a case-sensitive replace and a case-sensitive check miss the same forms](gotchas/tooling/history-rewrite-case-sensitive-replace-and-check-share-a-blind-spot.md) — When you scrub values (codes, names) from the whole git history with fast-export/fast-import or filter-repo, an exact-string replace plus a `git log -S` check without `-i` share one blind spot: any casing you did not list stays, and the check reports 0. Replace and verify case-insensitively, match short codes as whole words so common words and HEAD stay untouched, and make the check broader than the fix
     - [Integrated apps says "Invalid manifest file" for a valid Office add-in manifest – the file arrived as application/xml, not text/xml](gotchas/tooling/m365-admin-integrated-apps-invalid-manifest-application-xml.md) — When you update or upload an Office add-in manifest in the Microsoft 365 admin center (Settings → Integrated apps) through browser automation, every file can be rejected instantly with "Invalid manifest file" and no network request. The form's client-side check rejected the file typed application/xml (as a Chrome-extension upload set it) and accepted the same bytes typed text/xml. Re-wrap the File as text/xml via DataTransfer and fire input + change
     - [A Node guard script prints OK and never exits because something it imports loads React](gotchas/tooling/node-guard-script-hangs-after-importing-react.md) — A build-time check that transpiles and runs part of an SPFx solution in Node can finish its work and still keep the process alive: one import chain that reaches React (often via an i18n or UI helper) opens a MessagePort for React's scheduler. The build then hangs with no error. Keep code that such scripts execute free of React imports, and find the culprit with process._getActiveHandles()
+    - [Domain-restricted sync blocks Entra-joined PCs](gotchas/tooling/sync-restricted-to-domains-blocks-entra-joined-devices.md) — `isUnmanagedSyncAppForTenantRestricted` (Graph) / `Set-SPOTenantSyncClientRestriction -Enable` only recognises Active Directory domain GUIDs — on a cloud-only tenant it cuts sync off for every computer; recommend it only when the tenant syncs from on-premises AD, require the GUIDs first, and use Conditional Access (compliant device) otherwise.
 - 🧭 **[guides/](guides/)** — end-to-end walkthroughs
   - [Calling SharePoint REST like a pro](guides/calling-sharepoint-rest-like-a-pro.md) — The client landscape, headers that matter, safe writes, reading well, field/list creation quirks, and a ten-minute diagnosis routine
   - [Search queries that actually work](guides/search-queries-that-actually-work.md) — The one mandatory header, practical KQL, managed properties (`RefinableString*`), paging/sorting, and the freshness/trimming traps
