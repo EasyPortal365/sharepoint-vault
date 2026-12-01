@@ -7,11 +7,11 @@ applies-to: Microsoft Graph v1.0 /subscribedSkus, /identity/conditionalAccess/po
 last-reviewed: 2026-12-01
 ---
 
-<!-- Error shapes: 403 Authentication_RequestFromNonPremiumTenantOrB2CTenant (sign-in log, registration report) and 400 AadPremiumLicenseRequired (PIM, see pim-graph-without-p2 article) observed in production tenants; service plan names per Microsoft Learn "Product names and service plan identifiers for licensing". -->
+<!-- Licence expiry keeps CA policies (view/delete, no update) per Microsoft Learn "Microsoft Entra licensing"; 403 text per Microsoft Learn troubleshooting article "Neither tenant is B2C or tenant doesn't have premium license"; service plan names and GUIDs checked 2026-12-01 against the service plan reference. Error shapes: 403 Authentication_RequestFromNonPremiumTenantOrB2CTenant (sign-in log, registration report) and 400 AadPremiumLicenseRequired (PIM, see pim-graph-without-p2 article) observed in production tenants; service plan names per Microsoft Learn "Product names and service plan identifiers for licensing". -->
 
 # Licence-gated checks need their own state
 
-> **Bottom line.** On a tenant without the licence a check needs, Graph either returns an empty collection (no Conditional Access policies), a 403 `Authentication_RequestFromNonPremiumTenantOrB2CTenant`, or a 400 `AadPremiumLicenseRequired`. A rule that simply returns "no finding" then scores the tenant as **compliant**. Read the tenant's licences from `/subscribedSkus`, attach the required licence to each rule as metadata, and give such rules a fourth state: **can't be checked – licence X missing**. It is not a finding, not OK, not part of the score, and it never closes an open finding.
+> **Bottom line.** On a tenant without the licence a check needs, Graph either returns nothing to evaluate (no Conditional Access policies – or only leftovers from an expired licence, which Microsoft keeps viewable but not editable), a 403 `Authentication_RequestFromNonPremiumTenantOrB2CTenant`, or a 400 `AadPremiumLicenseRequired`. A rule that simply returns "no finding" then scores the tenant as **compliant**. Read the tenant's licences from `/subscribedSkus`, attach the required licence to each rule as metadata, and give such rules a fourth state: **can't be checked – licence X missing**. It is not a finding, not OK, not part of the score, and it never closes an open finding.
 >
 > **Ve zkratce.** Bez licence, kterou kontrola potřebuje, vrátí Graph prázdný seznam, 403 `…NonPremiumTenant…` nebo 400 `AadPremiumLicenseRequired`. Pravidlo, které pak „nic nenašlo“, započítá tenant jako **vyhovující**. Licence tenantu čtěte z `/subscribedSkus` a ke každému pravidlu zapište licenci, kterou potřebuje. Takové pravidlo dostane čtvrtý stav **nelze zkontrolovat – chybí licence X**: není to nález, není to „v pořádku“, nepočítá se do skóre a otevřený nález nezavírá.
 
@@ -65,3 +65,5 @@ function licenceGap(tenantHas, ruleId, errors = []) {
 - [PIM via Graph without P2](pim-graph-without-p2-returns-400-aadpremiumlicenserequired.md)
 - [`signInActivity` without P1 reports zero inactive](signinactivity-without-p1-reports-zero-inactive.md)
 - Microsoft Learn: [Product names and service plan identifiers for licensing](https://learn.microsoft.com/entra/identity/users/licensing-service-plan-reference)
+- Microsoft Learn: [Microsoft Entra licensing – Conditional Access](https://learn.microsoft.com/entra/fundamentals/licensing#microsoft-entra-conditional-access)
+- Microsoft Learn: ["Neither tenant is B2C or tenant doesn't have premium license"](https://learn.microsoft.com/troubleshoot/entra/entra-id/users-groups-entra-apis/b2c-or-tenant-premium-license-sign-in-activities)
