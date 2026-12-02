@@ -1,7 +1,7 @@
 ---
 title: A native date input shows the browser's date format, not your app's language
 short-title: Native date input follows the browser locale
-summary: "`<input type=\"date\">` formats the date by the browser UI language and ignores `lang`, so a Czech user with an English Chrome reads 12/04/2026 as 12 April when it holds 4 December"
+summary: "`<input type=\"date\">` formats the date by the browser locale (in our Chrome test `lang` changed nothing), so a Czech user with an English Chrome reads 12/04/2026 as 12 April when it holds 4 December"
 tags: [spfx, react, forms, dates, i18n]
 applies-to: SharePoint Framework web parts and any web app with a non-English UI
 last-reviewed: 2026-12-02
@@ -9,9 +9,9 @@ last-reviewed: 2026-12-02
 
 # A native date input shows the browser's date format, not your app's language
 
-> **Bottom line.** `<input type="date">` (and `datetime-local`) formats its value by the language of the browser UI. The page's `lang` attribute, the SharePoint site language and CSS have no effect. In a non-English app, users with an English browser see `12/04/2026` and read it day-first — 12 April — while the field holds 4 December. Show dates in your own text field and keep the native control only as the picker.
+> **Bottom line.** `<input type="date">` (and `datetime-local`) formats its value by the browser locale (MDN). In our Chrome test the `lang` attribute, the SharePoint site language and CSS changed nothing. In a non-English app, users with an English browser see `12/04/2026` and read it day-first — 12 April — while the field holds 4 December. Show dates in your own text field and keep the native control only as the picker.
 >
-> **Ve zkratce.** Nativní pole pro datum ukazuje formát jazyka prohlížeče, ne aplikace, a atribut `lang` to nezmění. Uživatel české aplikace s anglickým Chromem vidí „12/04/2026“ a čte 12. dubna, i když je v poli 4. prosince. Datum zobrazuj ve vlastním textovém poli a nativní pole nech jen jako kalendář.
+> **Ve zkratce.** Nativní pole pro datum ukazuje formát jazyka prohlížeče, ne aplikace, a atribut `lang` to v našem testu v Chromu nezměnil. Uživatel české aplikace s anglickým Chromem vidí „12/04/2026“ a čte 12. dubna, i když je v poli 4. prosince. Datum zobrazuj ve vlastním textovém poli a nativní pole nech jen jako kalendář.
 
 ## Symptom
 
@@ -39,7 +39,7 @@ Render the date yourself and use the native control only as the calendar popup:
 
 Things that matter in practice:
 
-- **Commit on blur, Enter or picker change — not on every keystroke.** Parsing while the user types turns `4.12.2` into the year 2002.
+- **Commit on blur, Enter or picker change — not on every keystroke.** Parsing while the user types can turn a half-typed `4.12.2` into the year 2002.
 - **Parse day-first for numeric input** in European languages, accept ISO, and reject impossible dates (`30.2.`) instead of letting `Date` roll them over.
 - **Show the weekday.** "Fri 4 Dec" lets a user check "by the end of the week" at a glance.
 - **Keep the same contract as the native field** — emit `YYYY-MM-DD` or `''`, and pass an object with `target.value` to `onChange` — so replacing dozens of fields is a mechanical find-and-replace.
