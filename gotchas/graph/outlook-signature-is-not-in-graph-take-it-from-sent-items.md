@@ -26,7 +26,7 @@ GET /me/mailFolders/SentItems/messages?$top=15&$select=id,subject,sentDateTime,b
 Prefer: outlook.body-content-type="html"
 ```
 
-In our tests the signature was marked like this:
+The markers to look for:
 
 | Sent from | Marker in the HTML body |
 |---|---|
@@ -48,7 +48,7 @@ Match `<img src="cid:X">` to the `fileAttachment` whose `contentId` is `X` (some
 
 - **Sanitize** the pasted HTML (no scripts, event handlers or `javascript:` links), but keep `<table>`, inline `style` and `<img>` — signatures are table layouts.
 - **Images the recipient can't see** — `file:///…clip_image001.png`, `cid:` without bytes, or a URL behind sign-in (an Outlook on the web attachment URL, a SharePoint or OneDrive link) — should be flagged in the editor so the user replaces them from a file, rather than sent broken.
-- **SVG** as a `data:` image isn't displayed by Outlook — accept PNG, JPEG, GIF, WebP.
+- **Stick to PNG, JPEG and GIF** for signature images — the formats Microsoft recommends for inline images because rendering depends on the recipient's client ([Azure Communication Services guidance](https://learn.microsoft.com/azure/communication-services/quickstarts/email/send-email-advanced/send-email-with-inline-attachments)).
 
 ## Sending: `data:` images become inline attachments
 
