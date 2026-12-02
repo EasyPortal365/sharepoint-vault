@@ -405,6 +405,7 @@ The standard server-side companion of an SPFx solution — and its own set of tr
 | [PS 5.1: `@(ConvertFrom-Json)` keeps the array wrapped](powershell/convertfrom-json-array-not-unwrapped-in-json-output.md) | `@()` around the pipeline doesn't enumerate: `foreach` over it runs ONCE with the whole array, and a later `+` nests the array so `ConvertTo-Json` writes `{value:[…],Count:n}` garbage; fix with `@((ConvertFrom-Json …))` |
 | [`--query "length([?…])"` from PowerShell kills `az.cmd`](powershell/az-cmd-parentheses-in-query-break-cmd.md) | On Windows `az` is a batch file; a JMESPath query with `(` `)` and no spaces reaches cmd unquoted and breaks its IF block – return plain names and count in PowerShell |
 | [File names in a generated `@" "@` here-string run as code](powershell/generated-script-data-injection.md) | Data that tenant users can name (file paths, titles) breaks every textual PowerShell literal – expandable here-strings run `$(…)`, `;` splits CSV rows, `'@` ends a literal here-string; embed data as base64 JSON instead |
+| [`'Get-DlpCompliancePolicy' is not recognized` after a successful connect](powershell/exchange-cmdlet-not-recognized-is-missing-role.md) | ExchangeOnlineManagement loads only the cmdlets your roles (and licences) allow; a missing one is a CommandNotFoundException that -ErrorAction can't silence and that skips the rest of the try block – check with Get-Command first |
 
 ### security/
 
