@@ -21,7 +21,7 @@ Nothing in the data, the date maths or the AI output is wrong. The bug looks lik
 
 ## Cause
 
-The display format of the native date control comes from the browser's UI locale. Chrome with English UI shows `MM/DD/YYYY`; the same page in a Czech Chrome shows `04.12.2026`. Neither `lang="cs"` on the element or the page, nor the SharePoint regional settings, change it. The value you read and write is always ISO `YYYY-MM-DD`, so your code never sees the problem.
+The display format of the native date control comes from the browser's locale – MDN: the displayed date "is formatted based on the locale of the user's browser", while the value is always `yyyy-mm-dd` ([MDN, `<input type="date">`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/date)). Chrome with English UI shows `MM/DD/YYYY`. In our test (Chrome, December 2026) neither `lang="cs"` on the element or the page, nor the SharePoint regional settings, changed it. Your code reads and writes ISO, so it never sees the problem.
 
 ## Fix
 
@@ -43,7 +43,7 @@ Things that matter in practice:
 - **Parse day-first for numeric input** in European languages, accept ISO, and reject impossible dates (`30.2.`) instead of letting `Date` roll them over.
 - **Show the weekday.** "Fri 4 Dec" lets a user check "by the end of the week" at a glance.
 - **Keep the same contract as the native field** — emit `YYYY-MM-DD` or `''`, and pass an object with `target.value` to `onChange` — so replacing dozens of fields is a mechanical find-and-replace.
-- `showPicker()` is supported in current Chromium, Firefox and Safari; fall back to `focus()` + `click()`.
+- `showPicker()` is available across current browsers ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/showPicker)), but only inside a user gesture – call it from the button's click handler, not after an `await`. Fall back to `focus()` + `click()` where it is missing or throws.
 
 ## When someone reports wrong dates
 
