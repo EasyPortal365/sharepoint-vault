@@ -9,9 +9,9 @@ last-reviewed: 2026-12-02
 
 # A missing role in Exchange / Purview PowerShell looks like a missing cmdlet
 
-> **Bottom line.** `Connect-ExchangeOnline` and `Connect-IPPSSession` import only the cmdlets the signed-in account's roles allow – and the Defender for Office 365 cmdlets only when the tenant has that licence. No permission therefore doesn't give you a 403: the cmdlet simply doesn't exist (`… is not recognized as the name of a cmdlet`). That is a `CommandNotFoundException`, raised before the cmdlet runs, so `-ErrorAction SilentlyContinue` doesn't silence it. Inside a `try` block it jumps to `catch` and skips everything after it. In a read-only collector, check each cmdlet with `Get-Command` first. Report the missing ones as a role problem, and wrap licence-dependent cmdlets in `if (Get-Command …)`.
+> **Bottom line.** `Connect-ExchangeOnline` and `Connect-IPPSSession` make available only the cmdlets the signed-in account's roles allow (RBAC). The Defender for Office 365 cmdlets can be missing too: in a tenant without that licence, or for an account without a role for those policies. No permission therefore doesn't give you a 403: the cmdlet simply doesn't exist (`… is not recognized as the name of a cmdlet`). That is a `CommandNotFoundException`, raised before the cmdlet runs, so `-ErrorAction SilentlyContinue` doesn't silence it. Inside a `try` block it jumps to `catch` and skips everything after it. In a read-only collector, check each cmdlet with `Get-Command` first. Report the missing ones as a role problem, and wrap licence-dependent cmdlets in `if (Get-Command …)`.
 >
-> **Ve zkratce.** `Connect-ExchangeOnline` a `Connect-IPPSSession` načtou jen rutiny, na které má přihlášený účet roli – a rutiny Defenderu pro Office 365 jen s licencí. Chybějící oprávnění proto nevrátí 403, ale rutina prostě neexistuje (`… is not recognized`). Je to `CommandNotFoundException` ještě před spuštěním rutiny, takže ji `-ErrorAction SilentlyContinue` neumlčí, a v bloku `try` skočí do `catch` a přeskočí všechno za ní. Ve sběrači, který jen čte, ověř každou rutinu předem přes `Get-Command`: chybějící ohlas jako problém s rolí a rutiny závislé na licenci obal `if (Get-Command …)`.
+> **Ve zkratce.** `Connect-ExchangeOnline` a `Connect-IPPSSession` zpřístupní jen rutiny, na které má přihlášený účet roli (RBAC); rutiny Defenderu pro Office 365 mohou chybět i bez licence nebo bez role k jeho zásadám. Chybějící oprávnění proto nevrátí 403, ale rutina prostě neexistuje (`… is not recognized`). Je to `CommandNotFoundException` ještě před spuštěním rutiny, takže ji `-ErrorAction SilentlyContinue` neumlčí, a v bloku `try` skočí do `catch` a přeskočí všechno za ní. Ve sběrači, který jen čte, ověř každou rutinu předem přes `Get-Command`: chybějící ohlas jako problém s rolí a rutiny závislé na licenci obal `if (Get-Command …)`.
 
 ## Symptom
 
@@ -38,10 +38,10 @@ The whole Exchange part was lost, not just the one optional cmdlet.
 
 ## Cause
 
-- **The cmdlet surface follows your roles.** After you connect, the module builds a temporary module with only the cmdlets your RBAC roles grant. `Get-DlpCompliancePolicy` needs *View-Only DLP Compliance Management* (in the Global Reader, Compliance Administrator and Organization Management role groups, among others). `Get-RetentionCompliancePolicy` needs *View-Only Retention Management*.
-- **Licence-dependent cmdlets are missing in tenants without that licence.** `Get-ATPProtectionPolicyRule` belongs to Defender for Office 365. A tenant without it doesn't get the cmdlet, even for a Global Administrator.
+- **The cmdlet surface follows your roles.** Microsoft documents it directly: after you connect, "role-based access control (RBAC) controls the cmdlets and parameters that you have or don't have access to", and roles grant permissions "by making Exchange Online cmdlets available". `Get-DlpCompliancePolicy` needs *View-Only DLP Compliance Management* (in the Global Reader, Compliance Administrator and Organization Management role groups, among others). `Get-RetentionCompliancePolicy` needs *View-Only Retention Management*.
+- **Licence-dependent cmdlets.** `Get-ATPProtectionPolicyRule` manages Defender for Office 365 preset policies, which apply to organizations with that licence. We saw it missing in a run where the other Exchange cmdlets were present. We didn't establish whether the cause was the licence or the account's roles; treat it as optional either way.
 - **"Not recognized" is not an error of the cmdlet.** The engine fails to *find* the command, so the cmdlet's `-ErrorAction` never comes into play. The terminating `CommandNotFoundException` goes to the nearest `catch`.
-- **The signed-in account can differ between runs.** With modern sign-in (WAM) a cached account may be picked silently. Two runs of the same script can then load different cmdlet sets. Without printing the account, you can't tell why.
+- **The signed-in account can differ between runs.** Since ExchangeOnlineManagement 3.7.0, sign-in goes through Web Account Manager (WAM) by default. In our case two runs of the same script loaded different cmdlet sets. A different cached account is the likely explanation (not confirmed). Without printing the account, you can't tell.
 
 ## Fix
 
@@ -71,5 +71,7 @@ For Security & Compliance, if the cmdlets are missing right after `Connect-IPPSS
 
 ## See also
 
+- [Connect to Exchange Online PowerShell – RBAC controls the cmdlets you have](https://learn.microsoft.com/powershell/exchange/connect-to-exchange-online-powershell)
 - [Exchange cmdlet permissions](https://learn.microsoft.com/powershell/exchange/find-exchange-cmdlet-permissions)
+- [Exchange Online PowerShell module after WAM integration](https://learn.microsoft.com/troubleshoot/exchange/administration/wam-integration-issues)
 - [Roles and role groups in Microsoft Defender for Office 365 and Microsoft Purview](https://learn.microsoft.com/defender-office-365/scc-permissions)
