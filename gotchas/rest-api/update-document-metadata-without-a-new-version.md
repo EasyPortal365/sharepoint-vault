@@ -4,7 +4,7 @@ short-title: "Metadata on an approved document without a new version: use CSOM `
 summary: On a no-script site bNewDocumentUpdate:true and UpdateOverwriteVersion fail, bNewDocumentUpdate:false creates a minor draft; CSOM ListItem.SystemUpdate writes text, number, choice and date without touching version, approval or Modified
 tags: [rest-api, csom, versioning, content-approval, noscript]
 applies-to: SharePoint Online (REST + CSOM ProcessQuery)
-last-reviewed: 2026-11-29
+last-reviewed: 2026-12-02
 ---
 
 # Writing metadata to an approved document without a new version: `ValidateUpdateListItem` breaks approval or fails with „Additions … blocked“ — CSOM `SystemUpdate` works
@@ -31,6 +31,7 @@ Also measured:
 - **Dates:** a `DateTime` parameter **without a time zone** (`2026-11-28T00:00:00`) is taken in the site's time zone – the library shows 28 Nov (stored as `2026-11-27T23:00:00Z` on a UTC+1 site). An ISO value with `Z` is taken as UTC (`…T00:00:00Z` came back unchanged), so on a site west of UTC the shown day moves back by one. (`ValidateUpdateListItem` instead wants the site *locale* format, e.g. `11/28/2026` – any other format fails the whole request.)
 - **Errors come in a 200.** A missing column returns HTTP 200 with `ErrorInfo.ErrorMessage` „Column 'X' does not exist“ – parse the body and treat the whole request as failed. An unknown file id answers the same way („File Not Found.“).
 - Address the file by **`GetFileById(UniqueId)`** – no file name or path in the request, so nothing to encode.
+- **Re-measured 2026-12-02** on another site without custom scripts, writing a custom text column: `ValidateUpdateListItem` with `bNewDocumentUpdate: true` failed with the same HTTP 500 on a **published** file in a library with minor versions and on an **approved** file in a library with content approval (PDF and TXT alike); in a library with neither it succeeded. `SystemUpdate` wrote in every state, and it works just as well when the item is addressed as `Lists.GetById(listGuid).GetItemById(itemId)` instead of by file.
 
 ## The request
 
