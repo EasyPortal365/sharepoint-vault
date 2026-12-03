@@ -29,6 +29,7 @@ The cap was there because the whole result sat in one array, at about 1.5 kB per
 4. **Size the window from the data.** Pick the next query's length from the previous query's records per day (target ~100k records per query). Run several queries in parallel, since each one takes minutes to an hour at Microsoft.
 5. **Warn ahead of loss.** A source that discards data needs a warning such as "N days will be gone within a week and are not archived yet". A calendar of days that are already lost comes too late.
 6. **Keep reading the old format.** Days saved by the capped version stay readable. Download a capped day again while Microsoft still keeps it.
+7. **Read the retention from the licences, don't hard-code 180.** Audit (Standard) keeps records for 180 days. With Audit (Premium) (service plan `M365_ADVANCED_AUDITING`, part of Microsoft 365 E5 and Office 365 E5), Microsoft keeps Entra ID, Exchange, OneDrive and SharePoint records for one year, but only for users who hold that licence. Records of guests and other users are gone after 180 days. Check `/subscribedSkus` for the plan. Do not save a day older than 180 days as complete when it comes back empty.
 
 ## Check before you trust a cap
 
