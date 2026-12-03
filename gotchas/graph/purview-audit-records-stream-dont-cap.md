@@ -19,7 +19,7 @@ An archive that copied the audit log into SharePoint, one compressed file per da
 
 ## Why
 
-The cap was there because the whole result sat in one array, at about 1.5 kB per record (`auditData` included). It was sized from the developer's own tenant, not from the largest customer. Purview also does **not** return records in time order, so a multi-day query mixes the days on every page. A capped result therefore cannot tell you which days are complete.
+The cap was there because the whole result sat in one array, at about 1.5 kB per record (`auditData` included). It was sized from the developer's own tenant, not from the largest customer. Purview also does **not** promise any order of records (in our runs the days were mixed on every page of a multi-day query). A capped result therefore cannot tell you which days are complete.
 
 ## Pattern that works
 
@@ -37,6 +37,7 @@ Measure the largest real tenant first. In the Purview portal, a search for one d
 ## Sources
 
 - [Microsoft Graph service-specific throttling limits – Security audit log query service limits](https://learn.microsoft.com/graph/throttling-limits#security-audit-log-query-service-limits)
+- [Learn about auditing solutions in Microsoft Purview](https://learn.microsoft.com/purview/audit-solutions-overview) (Audit Standard keeps records for 180 days; Audit Premium keeps Entra, Exchange, OneDrive and SharePoint records for one year by default)
 - [auditLogQuery resource type](https://learn.microsoft.com/graph/api/resources/security-auditlogquery?view=graph-rest-1.0) (`isRecordCountLimitExceeded`, `recordCountLimit`)
 
 ## Related
