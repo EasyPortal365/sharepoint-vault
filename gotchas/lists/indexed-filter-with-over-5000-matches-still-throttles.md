@@ -4,7 +4,7 @@ short-title: "Indexed filter with > 5,000 matches still throttles"
 summary: "Paging and a small `$top` don't help; read a growing list in `Id` windows of 5,000 — measured A/B on a 5,100-item list"
 tags: [lists, rest-api, performance, threshold, indexes]
 applies-to: SharePoint Online REST (`/items?$filter=…`), tested from the browser with `odata=nometadata`
-last-reviewed: 2026-11-21
+last-reviewed: 2026-12-03
 ---
 
 # An index is not enough: an equality filter on an indexed column with more than 5,000 matches still throws `SPQueryThrottledException`
@@ -54,5 +54,6 @@ for (let a = 0; a < maxId; a += 5000) {
 ```
 
 - Keep equality filters on indexes only where the number of matches is small *by nature* (a document key, an item id, the assignee of an open task).
+- **Direct read first, windows on 500.** Where a list *may* cross the threshold but usually doesn't (demo cleanup, reset, a migration, lookups by a handful of ids), try the plain filter once and fall back to `Id` windows only when it throws HTTP 500 — one request in the common case. Where matches grow by nature (an event log), go straight to windows; the failed attempt only costs time. Don't fall back on other errors (403, 400).
 - Read the windows in small batches (3–5 in parallel) and treat a failed window as a failed read — never return a partial result as complete.
 - Test with a temporary list and fill it with `$batch` (100 items per request). Thousands of single POSTs in parallel run into HTTP 429 and throttle the account on that site for minutes — reads included.
