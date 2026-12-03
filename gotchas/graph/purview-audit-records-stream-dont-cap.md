@@ -34,6 +34,11 @@ The cap was there because the whole result sat in one array, at about 1.5 kB per
 
 Measure the largest real tenant first. In the Purview portal, a search for one day with your operation filter shows the result count. Compare that number with your cap. If the cap is lower, it is not an edge case.
 
+## Sources
+
+- [Microsoft Graph service-specific throttling limits – Security audit log query service limits](https://learn.microsoft.com/graph/throttling-limits#security-audit-log-query-service-limits)
+- [auditLogQuery resource type](https://learn.microsoft.com/graph/api/resources/security-auditlogquery?view=graph-rest-1.0) (`isRecordCountLimitExceeded`, `recordCountLimit`)
+
 ## Related
 
 - [Purview Audit Query API is async](purview-audit-query-api-is-async.md)
