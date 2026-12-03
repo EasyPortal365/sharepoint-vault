@@ -4,7 +4,7 @@ short-title: Native date input follows the browser locale
 summary: "`<input type=\"date\">` formats the date by the browser locale (in our Chrome test `lang` changed nothing), so a Czech user with an English Chrome reads 12/04/2026 as 12 April when it holds 4 December"
 tags: [spfx, react, forms, dates, i18n]
 applies-to: SharePoint Framework web parts and any web app with a non-English UI
-last-reviewed: 2026-12-02
+last-reviewed: 2026-12-03
 ---
 
 # A native date input shows the browser's date format, not your app's language
@@ -44,6 +44,8 @@ Things that matter in practice:
 - **Show the weekday.** "Fri 4 Dec" lets a user check "by the end of the week" at a glance.
 - **Keep the same contract as the native field** — emit `YYYY-MM-DD` or `''`, and pass an object with `target.value` to `onChange` — so replacing dozens of fields is a mechanical find-and-replace.
 - `showPicker()` is available across current browsers ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/showPicker)), but only inside a user gesture – call it from the button's click handler, not after an `await`. Fall back to `focus()` + `click()` where it is missing or throws.
+- **Date and time fields have the same problem, plus a 12-hour clock.** `datetime-local` and `type="time"` also follow the browser locale (MDN), so an English Chrome shows `12/04/2026, 02:30 PM`. Use the date field above plus a plain text field for the time in 24-hour form (accept `14:30`, `14.30`, `1430`, reject `2:30 PM`), and emit `YYYY-MM-DDTHH:mm` only when both parts are filled – `''` otherwise, as the native field does.
+- **Tests written against the native field can silently pass the wrong date.** A helper that only sets `value` and fires `input` no longer saves anything, because the text field commits on blur – the form then submits its default day. Fire `focusout` after typing, in a separate `act()` (with React 17 the blur handler otherwise still sees the old text). Tests that set the hidden native input and fire `input`/`change` keep working.
 
 ## When someone reports wrong dates
 
