@@ -1,10 +1,10 @@
 ---
 title: A library with NoCrawl returns nothing from Search — and silently blinds anything built on Search
 short-title: "`NoCrawl` on a library silently blinds your RAG"
-summary: Excluded containers return 0 with HTTP 200 and no log, so Search-backed AI never sees them; provisioning that excludes *data* lists must not inherit that onto *content* libraries; reindex can't be forced over REST (`SP.PropertyValues` won't MERGE); indexing is not a permission change — Search trims per user; and `Hidden` is a separate axis from `NoCrawl`, so hiding a library does not take it out of the index (measured before/after); switching `NoCrawl` on drops an indexed file from results in minutes (measured 6–11 min)
+summary: Excluded containers return 0 with HTTP 200 and no log, so Search-backed AI never sees them; provisioning that excludes *data* lists must not inherit that onto *content* libraries; reindex can't be forced over REST (`SP.PropertyValues` won't MERGE); indexing is not a permission change — Search trims per user; and `Hidden` is a separate axis from `NoCrawl`, so hiding a library does not take it out of the index (measured before/after), and un-hiding a library created hidden does not bring it in without a reindex; switching `NoCrawl` on drops an indexed file from results in minutes (measured 6–11 min)
 tags: [search, crawl, indexing, rag, ai, provisioning, governance, hidden]
 applies-to: SharePoint Online
-last-reviewed: 2026-11-20
+last-reviewed: 2026-12-04
 ---
 
 # A library with `NoCrawl` returns nothing from Search — and silently blinds anything built on Search
@@ -138,6 +138,17 @@ So a library that is hidden *from creation* may never show up in practice. That 
 observation, not documented behaviour, and the table above already shows the other
 half: a library that *is* in the index stays there when you hide it. If content must
 stay out of Search, set `NoCrawl: true` explicitly. Do not rely on `Hidden`.
+
+**Un-hiding alone does not bring it in.** A clean A/B on an app library created hidden
+(28 files, `NoCrawl: false`), one change at a time:
+
+| Change | In the index |
+|---|---|
+| only `Hidden: false` | still 0 hits after 36 h (a neighbouring visible library: found) |
+| then only `Request-PnPReIndexList` | 27 of 28 files found at the next check, under 4 h later |
+
+So to repair a library that was created hidden: make it visible **and** request a reindex.
+For new installs, create the library visible from the start.
 
 ### How fast `NoCrawl: true` takes effect
 
