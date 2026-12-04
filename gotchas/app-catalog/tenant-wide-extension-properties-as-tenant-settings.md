@@ -1,7 +1,7 @@
 ---
 title: Tenant-wide extension properties as a tenant settings store — what survives, and the app catalog site has no Owners group
 short-title: Tenant-wide extension properties as tenant settings
-summary: "`TenantWideExtensionComponentProperties` on the app catalog is a usable tenant-wide settings store: everyone reads it, catalog admins write it, the extension gets it as `this.properties`, and re-uploading the `.sppkg` keeps it. But a list you create on the app catalog site has no Owners group to lean on: `AssociatedOwnerGroup` answers `200 {\"odata.null\":true}`"
+summary: "`TenantWideExtensionComponentProperties` on the app catalog is a usable tenant-wide settings store: everyone reads it, catalog admins write it, the extension gets it as `this.properties`, and re-uploading the `.sppkg` keeps it. But a list you create on the app catalog site has no Owners group to lean on (`AssociatedOwnerGroup` answers `200` with `odata.null`), and its site collection admins are role groups, so ask `currentuser.IsSiteAdmin`, not `SiteUsers`"
 tags: [app-catalog, tenant-wide-extensions, permissions, spfx, rest]
 applies-to: SharePoint Online
 last-reviewed: 2026-12-04
@@ -81,7 +81,9 @@ Treat it as three states, decided by the body, not the status code:
 | 200 with an explicit `odata.null` (`@odata.null` under OData v4) | The site has **no** Owners group — nobody to grant. |
 | Anything else | Unknown — don't change permissions. |
 
-With no Owners group, grant *Everyone except external users* **Contribute** only (not Edit — Edit includes Manage Lists, which bypasses item-level security). Admins still see everything as **site collection administrators** (`/_api/web/SiteUsers?$filter=IsSiteAdmin eq true`), so treat those as allowed when you measure the result. Remove the account that ran the setup from the list only when that account is a site collection admin; otherwise it would lock itself out.
+With no Owners group, grant *Everyone except external users* **Contribute** only (not Edit — Edit includes Manage Lists, which bypasses item-level security). Admins still see everything as **site collection administrators**, so treat those as allowed when you measure the result.
+
+On the app catalog the site collection admins are usually **role groups** — *Global Administrator* and *SharePoint Administrator* (`PrincipalType` 4). `/_api/web/SiteUsers?$filter=IsSiteAdmin eq true` returns those groups, not the person who holds the role, while that person's `/_api/web/currentuser?$select=IsSiteAdmin` is `true`. So when you break inheritance (SharePoint adds the caller with Full Control), decide whether to remove the caller by `currentuser.IsSiteAdmin`, not by looking for the caller's Id in the admin list — otherwise the caller stays on the list and your own check flags it. If the caller isn't a site collection admin, leave it there; removing it would lock it out.
 
 ## Related
 
