@@ -19,7 +19,7 @@ You want to name or encrypt something per tenant (a license file on a public CDN
 
 ## Cause
 
-Measured on a live tenant with an ordinary (non-admin) account: `siteSubscriptionId` has exactly the same value as `aadTenantId`. The other GUIDs in the page context are per-site (`siteId`, `webId`) or optional (`organizationNewsSiteReference.SiteId` exists only when organization news sites are configured).
+Measured on a live tenant with an ordinary (non-admin) account: `siteSubscriptionId` has the same value as `aadTenantId`. The other GUIDs in the page context are per-site (`siteId`, `webId`) or point to the organization news site (`organizationNewsSiteReference.SiteId`), which not every tenant has.
 
 ## Fix
 
@@ -29,14 +29,15 @@ The tenant app catalog site ID passed on the tenant measured:
 
 ```js
 const h = { headers: { accept: 'application/json;odata=nometadata' } };
-const { CorporateCatalogUrl } = await fetch('/_api/SP_TenantSettings_Current', h).then(r => r.json());
+// call it on the current web, not the root: ordinary users often cannot read the root site
+const { CorporateCatalogUrl } = await fetch(webUrl + '/_api/SP_TenantSettings_Current', h).then(r => r.json());
 const { value: catalogSiteId } = await fetch(CorporateCatalogUrl + '/_api/site/id', h).then(r => r.json());
 // ordinary user: 200 · anonymous: 401
 ```
 
 Caveats:
-- Reading it needs read access to the app catalog site. On the measured tenant "Everyone except external users" had Read there; if an admin removed it (or for guests) the call returns 403 — keep a fallback and do not lock users out.
-- Recreating the app catalog changes the ID.
+- Reading it needs read access to the app catalog site. On the measured tenant "Everyone except external users" had Read there; where an admin removed it, and for guests, expect 403 (not measured) — keep a fallback and do not lock users out.
+- Recreating the app catalog creates a new site collection, so expect a new ID.
 - The root site ID is not a substitute: the root site often has no "Everyone" grant, so ordinary users get 403.
 - A tenant property (storage entity) would also work, but only a SharePoint admin can write it (PowerShell) — not an option when you cannot ask every customer to run a command.
 
