@@ -4,7 +4,7 @@ short-title: Reindex a library from code under NoScript
 summary: "Bumping `vti_searchversion` on the library's RootFolder property bag via CSOM succeeds on sites with custom scripts disabled (unlike the web property bag); find the library from any item URL with `GetWebUrlFromPageUrl` + `web/GetList`"
 tags: [rest-api, csom, search, reindex, noscript, property-bag, crawl-log]
 applies-to: SharePoint Online (modern sites with custom scripts disabled), delegated calls from SPFx or the browser
-last-reviewed: 2026-10-27
+last-reviewed: 2026-12-04
 ---
 
 # Reindex a library from code works even on a no-script site — the root folder's property bag is writable, the web's is not
@@ -63,6 +63,8 @@ CSOM reports errors inside an HTTP 200 body — check `ErrorInfo` of the respons
 
 ## Notes
 
+- The same root-folder property bag accepts your own keys too, under the same no-script restriction: `SetFieldValue` with a custom key (e.g. `MyAppReindexRev`, `Int32`) in the same request persists it, and `<Parameter Type="Null" />` removes it again (measured 2026-12-04). That makes a cheap server-side "already reindexed" marker for one-time migrations — one reindex per site, not one per admin or browser. Use a key without underscores; REST returns underscores encoded as `_x005f_`.
+- A library created hidden is not crawled even after you make it visible (measured: 0 hits 36 h after `Hidden: false`, 27 hits after a reindex). Making it visible plus one reindex is the fix; a library whose files changed after creation may already be partly indexed.
 - The crawler picks the flag up on its next pass; SharePoint does not say when. Show "reindex requested", not "reindexed".
 - A full reindex of a large library is real load on the tenant's crawl capacity. Confirm with the item count and do not offer it as a bulk action.
 - If you open the settings page instead, call `window.open` synchronously inside the click and set its location after the lookup — a window opened after an `await` is dropped by popup blockers.
