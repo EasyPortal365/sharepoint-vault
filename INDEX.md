@@ -2,7 +2,7 @@
 
 Every single thing in the vault, on one page. Section names link to folder READMEs; leaves link straight to the content.
 
-*Last updated: 2026-12-03*
+*Last updated: 2026-12-04*
 
 - 🧰 **[scripts/](scripts/)** — PowerShell scripts with comment-based help, read-only unless stated
   - [Terminal animations](scripts/media/) — the writing scripts as an animated PowerShell console; plain SVG, no JavaScript, respects `prefers-reduced-motion`
@@ -391,6 +391,7 @@ Every single thing in the vault, on one page. Section names link to folder READM
     - [`SPSiteUrl:or("x")` returns 0 — scope Search to a site list via postquery RefinementFilters](gotchas/search/scope-search-to-a-list-of-sites-refinementfilters.md) — To restrict any Search query to an explicit list of site collections, POST to /_api/search/postquery with RefinementFilters SPSiteUrl:or(...) (tested with 3,000 URLs); a single value must use equals() because or() with one value returns zero rows; and LastModifiedTime of an STS_Site row says nothing about activity on the site
     - [Search 500 / 429 without Retry-After are transient — retry the read](gotchas/search/search-500-and-429-are-transient-retry-reads.md) — SharePoint Search REST can fail for a few minutes with HTTP 500 SearchServiceException (no Retry-After) and HTTP 429 low-resources errors; the same query succeeds seconds later, so retry reads briefly with a fixed backoff and show a truthful error with a Try again button
     - [Group owners claim is ignored by search trimming](gotchas/search/group-owner-claim-not-in-search-trimming.md) — When the only path to content is the site's Owners group, and that group holds just the Microsoft 365 group owners claim (`…_o`), the crawler indexes everything but query-time trimming hid it from the group owners we tested; the files open fine, so it looks like an indexing bug. Prove it with the crawl log and a direct-grant A/B file; fix by granting a principal that trimming expands (a populated SharePoint group or an Entra group)
+    - [Default library title differs in the index](gotchas/search/default-library-title-in-index-differs-from-ui.md) — Search returns "<Site> - Documents" while the UI says the localized name; match on title, URL and default-library aliases
   - **powershell/**
     - [PS 5.1 `Get-Content` mangles UTF-8](gotchas/powershell/get-content-mangles-utf8.md) — ANSI default double-encodes diacritics; non-ASCII in the *pattern* makes `-replace` match nothing and exit 1. Use `System.IO.File` + BOM-less `UTF8Encoding`, check `git status` after a failed run
     - [Smart quotes are string delimiters](gotchas/powershell/smart-quotes-are-string-delimiters.md) — `„`/`"` parse like `"`; localized text in single-quoted here-strings
