@@ -27,7 +27,7 @@ The tenant-wide extension item already exists for every tenant that deployed the
 
 | Question | Result |
 |---|---|
-| Who can read the property field? | Every internal user, via REST — the app catalog grants *Everyone except external users* Read and the list inherits. Guests can't. Where an admin removed that grant, the read is a 403. |
+| Who can read the property field? | Every internal user, via REST — the app catalog grants *Everyone except external users* Read and the list inherits. Guests can't. Where an admin removed that grant, expect the read to fail with 403 (not measured). |
 | Who can write it? | Whoever can edit items in `TenantWideExtensions` (the catalog admin). `MERGE` with `IF-MATCH: *` and `odata=nometadata` → 204. |
 | Does the extension see it? | Yes, as `this.properties` on the next page load. A library component loaded at runtime does **not** get it — read it over REST there. |
 | Does re-uploading the `.sppkg` reset it? | **No.** Same package version re-uploaded and redeployed: both items (list template 100 and 101) kept their property values unchanged. |
@@ -68,6 +68,8 @@ If your feature also needs a list (for example per-user rows protected with item
 GET {catalog}/_api/web/AssociatedOwnerGroup?$select=Id   → 200  {"odata.null": true}
 GET {catalog}/_api/web/SiteGroups                        → 200  { "value": [] }
 ```
+
+That is the OData v3 shape (plain `fetch`). `SPHttpClient` in SPFx sends `odata-version: 4.0` and gets `{"@odata.context":"…#Edm.Null","@odata.null":true}` — with an `@`. A check for `odata.null` alone passes your unit test and misses in production.
 
 Code that treats "no Id in a 200" as "couldn't read" stops after creating the list — the list then still inherits, and on the app catalog that means *Everyone* has **Read** only, so nobody can write their rows.
 
