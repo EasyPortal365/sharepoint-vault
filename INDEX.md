@@ -290,6 +290,7 @@ Every single thing in the vault, on one page. Section names link to folder READM
     - [Native date input follows the browser locale](gotchas/spfx/native-date-input-shows-the-browser-locale-not-your-app-language.md) — `<input type="date">` formats the date by the browser locale (in our Chrome test `lang` changed nothing), so a Czech user with an English Chrome reads 12/04/2026 as 12 April when it holds 4 December
   - **app-catalog/**
     - [Three `.sppkg` packaging pitfalls](gotchas/app-catalog/sppkg-packaging-pitfalls.md) — ASCII-only solution name, icon exactly 96×96, Publisher column is AppSource-only
+    - [Tenant-wide extension properties as tenant settings](gotchas/app-catalog/tenant-wide-extension-properties-as-tenant-settings.md) — `TenantWideExtensionComponentProperties` on the app catalog is a usable tenant-wide settings store: everyone reads it, catalog admins write it, the extension gets it as `this.properties`, and re-uploading the `.sppkg` keeps it. But a list you create on the app catalog site has no Owners group to lean on: `AssociatedOwnerGroup` answers `200 {"odata.null":true}`
   - **graph/**
     - [`/me/sendMail`: From is always the signed-in user](gotchas/graph/sendmail-from-is-the-signed-in-user.md) — Delegated `Mail.Send` can't impersonate; configure Reply-To instead
     - [A `mailto:` fallback reported as sent](gotchas/graph/sendmail-fallback-reported-as-sent.md) — `sendMail` fails on accounts without a mailbox and the fallback only hands a draft to a mail client; model sent / handed off / failed, never a boolean

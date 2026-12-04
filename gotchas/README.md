@@ -277,6 +277,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | Gotcha | TL;DR |
 |---|---|
 | [Three `.sppkg` packaging pitfalls](app-catalog/sppkg-packaging-pitfalls.md) | ASCII-only solution name, icon exactly 96×96, Publisher column is AppSource-only |
+| [Tenant-wide extension properties as tenant settings](app-catalog/tenant-wide-extension-properties-as-tenant-settings.md) | `TenantWideExtensionComponentProperties` on the app catalog is a usable tenant-wide settings store: everyone reads it, catalog admins write it, the extension gets it as `this.properties`, and re-uploading the `.sppkg` keeps it. But a list you create on the app catalog site has no Owners group to lean on: `AssociatedOwnerGroup` answers `200 {"odata.null":true}` |
 
 ### graph/
 
