@@ -79,6 +79,21 @@ with the admin scope — a restriction meant to narrow now widens. Compose every
 one helper that joins non-empty parts as `(p1) AND (p2) AND …`, and keep a test that fails
 when two scope parts are concatenated with a space.
 
+### Exclusions are safe inside the AND helper
+
+A helper that wraps every part in parentheses also wraps exclusions such as "everything except
+OneDrive". Measured 2026-12-04 (497 documents in the tenant, a site with 29):
+
+| Query | Rows |
+|---|---|
+| `IsDocument:1 -Path:"https://t-my.sharepoint.com"` | 480 |
+| `(IsDocument:1) AND (-Path:"https://t-my.sharepoint.com")` | 480 |
+| `(IsDocument:1) AND (Path:"…/w/*") AND (-Path:"https://t-my.sharepoint.com")` | 29 |
+| `Path:"…/w/*" -Path:"https://t-my.sharepoint.com" IsDocument:1` | 29 |
+
+So a parenthesized exclusion AND-ed with the rest behaves as expected, and an exclusion next
+to a positive `Path` is not unioned. Only positive restrictions on the same property add up.
+
 ## Related trap: a value cursor must handle a value larger than one batch
 
 If you continue with `Size<=smallestSeen` and an entire batch has the same size (more files
