@@ -432,6 +432,7 @@ The standard server-side companion of an SPFx solution — and its own set of tr
 | [Lock down a no-script site from code](security/locking-down-a-noscript-site-from-code.md) | On a modern site with custom scripts disabled, `NoCrawl` on the WEB returns 403 via REST and CSOM even for a site collection admin, and `SetUseAccessRequestDefaultAndUpdate(false)` returns 200 without effect; both work through the site settings pages, while `MembersCanShare` and the limited-access lockdown feature are writable via REST. Always re-read after writing a web setting. |
 | [SVG sanitiser parses XML, page renders HTML](security/svg-sanitizer-xml-vs-html-parser.md) | A processing instruction, comment or CDATA is one inert node to `DOMParser('image/svg+xml')` but ends early in the HTML parser – the `<img onerror>` inside wakes up; also `<style>` in inline SVG styles the whole page |
 | [A blob URL runs the SVG SharePoint refused to render](security/blob-url-runs-the-svg-sharepoint-refused-to-render.md) | SharePoint serves library SVG and HTML as an attachment with nosniff, so an iframe on the file URL shows nothing; fetch it, call resp.blob() and iframe the object URL, and the script inside runs on the tenant origin — build the Blob with a type from an extension allow-list instead |
+| [siteSubscriptionId is the public tenant ID](security/site-subscription-id-is-the-tenant-id.md) | Looks like an internal SharePoint GUID, equals aadTenantId; the app catalog site ID is the tenant-wide value outsiders cannot get |
 
 ### tooling/
 
