@@ -1,10 +1,10 @@
 ---
 title: Two KQL restrictions on the same property separated by a space are OR-ed — a range needs AND
 short-title: "`Size>=a Size<=b` returns everything — same-property restrictions are OR-ed"
-summary: KQL joins restrictions on the SAME managed property with OR when only a space separates them, so a size or date range written as two restrictions matches every item; write ranges with explicit AND or a..b
-tags: [search, kql, paging, range]
+summary: KQL joins restrictions on the SAME managed property with OR when only a space separates them (even when each is parenthesized), so a size or date range matches every item and two Path scopes widen instead of narrow; join scope parts with explicit AND
+tags: [search, kql, paging, range, scope]
 applies-to: SharePoint Search REST (/_api/search/query), Query API, KQL
-last-reviewed: 2026-10-29
+last-reviewed: 2026-12-04
 ---
 
 # Two KQL restrictions on the same property separated by a space are OR-ed — a range needs AND
@@ -58,6 +58,26 @@ function sizeClause(min, max) {
   is an OR; write `LastModifiedTime:2026-01-01..2026-06-30` or use `AND`.
 - Test the query **live in every mode that composes it** and compare row counts, not just
   the string.
+
+## The same trap widens a Path scope
+
+Scopes are usually composed from parts: an admin scope, a "this site" narrowing, a library,
+a source boundary. Appending them with a space looks like narrowing, but two `Path`
+restrictions are OR-ed — **parentheses around each part do not help**:
+
+| Query (measured 2026-12-04, one site, its default library has 141 documents) | Rows |
+|---|---|
+| `Path:"https://t/sites/w/*" Path:"https://t/sites/w/Shared Documents" IsDocument:1` | 3128 (the whole site) |
+| `(Path:"…/w/*") (Path:"…/w/Shared Documents") IsDocument:1` | 3128 |
+| `Path:"…/w/*" AND Path:"…/w/Shared Documents" IsDocument:1` | 141 |
+| `(Path:"…/w/*") AND (Path:"…/w/Shared Documents") IsDocument:1` | 141 |
+| `(Path:"…/a/*" OR Path:"…/b/*") Path:"…/c/*"` (group next to a single restriction) | intersection |
+
+The last row is why the bug hides: a multi-path allow-list `(A OR B)` next to an admin scope
+behaves, but the same allow-list with **one** path is a bare `Path:"…"` and silently unions
+with the admin scope — a restriction meant to narrow now widens. Compose every scope through
+one helper that joins non-empty parts as `(p1) AND (p2) AND …`, and keep a test that fails
+when two scope parts are concatenated with a space.
 
 ## Related trap: a value cursor must handle a value larger than one batch
 
