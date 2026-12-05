@@ -19,7 +19,7 @@ The CDN sends the header (check with `curl -sI <url> | grep -i content-security`
 
 ## Why
 
-`frame-ancestors` is evaluated against **every** ancestor origin (not only the parent). The report-only message is attributed to the framed document (your CDN origin). Console readers scoped to the top page's origin, and DevTools filtered to "top", do not show it. The response header is also not exposed to cross-origin `fetch()`.
+`frame-ancestors` is evaluated against **every** ancestor origin, not only the parent (in the matrix below, a foreign top page above an allowed SharePoint frame still produced the report). The policy belongs to the framed response, so the report-only message comes from the framed document (your CDN origin); a console reader scoped to the top page's origin did not show it, not even for the foreign-host control. The response header is also not exposed to cross-origin `fetch()` (it reads as `null`).
 
 ## Fix: a host matrix in headless Chrome
 
@@ -35,7 +35,7 @@ chrome --headless=new --disable-gpu --enable-logging=stderr --v=0 \
 grep -c "violates the following report-only" err.txt
 ```
 
-The URL keeps the default port 443, which matters: a CSP host source without a port (`https://*.sharepoint.com`) matches only the default port, so testing on `:8443` in the URL would give false reports.
+The URL keeps the default port 443, which matters: a CSP host source without a port (`https://*.sharepoint.com`) matches only the default port, so testing on `:8443` in the URL gives a false report (measured: the same SharePoint host gave 0 reports on 443 and 1 on `:8443`).
 
 3. Cases worth covering for Microsoft 365 hosting:
    - SharePoint page: `x.sharepoint.com`, `x-my.sharepoint.com`
