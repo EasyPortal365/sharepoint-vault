@@ -4,7 +4,7 @@ short-title: "Azure OpenAI 429: measure prompt size, not frequency"
 summary: One request whose prompt exceeds the deployment's TPM allowance can never fit the window, so retrying is futile — a sub-second rejection means "over the ceiling", not "busy"; separate the two with a small/large request pair, and remember that TPM costs nothing on pay-per-token SKUs, so an undersized default breaks traffic without saving a cent
 tags: [azure-functions, azure-openai, quota, rate-limiting, diagnostics, rag]
 applies-to: Any app calling Azure OpenAI chat completions through a Function App (RAG, document Q&A)
-last-reviewed: 2026-09-25
+last-reviewed: 2026-12-05
 ---
 
 # Azure OpenAI 429: measure prompt size, not request frequency
@@ -145,6 +145,25 @@ for the content filter at all.
 7. **Background jobs share the deployment.** A scheduled enrichment/summarisation timer competes
    for the same TPM as interactive users. Either size for both, or give the batch job its own
    deployment.
+
+## Does `max_tokens` count against TPM? The docs disagree
+
+Reasoning models (GPT-5, o-series) spend part of `max_completion_tokens` on thinking, so a tight cap
+truncates long answers (`finish_reason: length`) and the obvious fix is a higher cap. Whether that
+higher cap costs TPM depends on which Microsoft page you read (checked 2026-12-05):
+
+- **Current page** — *Manage Azure OpenAI in Microsoft Foundry Models quota*
+  (`learn.microsoft.com/azure/foundry/openai/how-to/quota`): the rate limit uses actual input and
+  generated tokens; a higher output cap reserves nothing.
+- **Older pages** — the *classic* and *Azure AI Foundry* versions of the same article, and the Dev
+  Proxy article on Azure OpenAI 429s: the estimate taken when the request arrives includes
+  `max_tokens` (and `best_of`), so a 4,000 cap uses 4,000 tokens of the limit even for a
+  200-token answer.
+
+Do not resize quota from either page alone. Raise the cap, then measure: watch 429s and the
+`x-ratelimit-remaining-tokens` response header on a request with a high cap and a short answer.
+If the remaining count drops by the cap, not by the actual usage, your deployment still follows
+the older estimate.
 
 ## What does *not* grow with data volume
 
