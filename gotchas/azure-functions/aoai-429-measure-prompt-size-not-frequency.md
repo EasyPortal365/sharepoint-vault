@@ -152,13 +152,14 @@ Reasoning models (GPT-5, o-series) spend part of `max_completion_tokens` on thin
 truncates long answers (`finish_reason: length`) and the obvious fix is a higher cap. Whether that
 higher cap costs TPM depends on which Microsoft page you read (checked 2026-12-05):
 
-- **Current page** — *Manage Azure OpenAI in Microsoft Foundry Models quota*
-  (`learn.microsoft.com/azure/foundry/openai/how-to/quota`): the rate limit uses actual input and
-  generated tokens; a higher output cap reserves nothing.
-- **Older pages** — the *classic* and *Azure AI Foundry* versions of the same article, and the Dev
-  Proxy article on Azure OpenAI 429s: the estimate taken when the request arrives includes
-  `max_tokens` (and `best_of`), so a 4,000 cap uses 4,000 tokens of the limit even for a
-  200-token answer.
+- **Quota article, current wording** — *Manage Azure OpenAI in Microsoft Foundry Models quota*
+  (`learn.microsoft.com/azure/foundry/openai/how-to/quota`, and its *classic* version): the rate
+  limit uses actual input and generated tokens; a higher output cap reserves nothing.
+- **Earlier wording of the same article** (still quoted in copies and search snippets) and the
+  Dev Proxy article *Azure OpenAI 429: token and request rate limits explained*
+  (`learn.microsoft.com/microsoft-cloud/dev/dev-proxy/concepts/azure-openai-429-token-rate-limit`):
+  the estimate taken when the request arrives includes `max_tokens` (and `best_of`), so a 4,000
+  cap uses 4,000 tokens of the limit even for a 200-token answer.
 
 Do not resize quota from either page alone. Raise the cap, then measure: watch 429s and the
 `x-ratelimit-remaining-tokens` response header on a request with a high cap and a short answer.
