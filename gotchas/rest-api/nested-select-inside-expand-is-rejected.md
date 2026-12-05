@@ -21,12 +21,7 @@ A check that reads role assignments after granting a role:
 GET …/_api/web/GetList('/sites/hub/Lists/Tasks')/roleassignments?$select=PrincipalId&$expand=RoleDefinitionBindings($select=Id,RoleTypeKind)
 ```
 
-fails with **HTTP 400**:
-
-```json
-{"odata.error":{"code":"-1, Microsoft.SharePoint.Client.InvalidClientQueryException",
- "message":{"value":"The expression \"RoleDefinitionBindings($select=Id,RoleTypeKind)\" is not valid."}}}
-```
+fails with **HTTP 400**, error code `-1, Microsoft.SharePoint.Client.InvalidClientQueryException`. The message says the expression `RoleDefinitionBindings($select=Id,RoleTypeKind)` is not valid (it comes in the language of the site; measured on a Czech one).
 
 The syntax is valid OData v4, and SPFx's `SPHttpClient` sends OData v4 headers, so it looks like it should work. It does not, with either v3 or v4 headers.
 
