@@ -100,6 +100,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [First name for a greeting without Graph: User Information List `FirstName`](rest-api/greeting-first-name-without-graph.md) | Tenants with display names like „Surname Firstname EXT“ make a first-word greeting address people by surname; currentuser Id + SiteUserInfoList/items(Id)?$select=FirstName needs no Graph scope (SharePoint REST only), GetMyProperties as a fallback, and the name stays blank until it arrives |
 | [Author/Editor rewrite without a new version depends on the item's state](rest-api/validateupdatelistitem-no-new-version-depends-on-item-state.md) | bNewDocumentUpdate:true keeps the version only for major-only libraries, folders and drafts; a published file in a minor-version library becomes a 1.1 draft, an approved item goes back to pending; lists can re-approve in the same call, libraries cannot; CSOM SystemUpdate writes only Author |
 | [Library ItemCount is not the number of files the user sees](rest-api/library-itemcount-is-not-what-the-user-sees.md) | ItemCount counts folders and items the current user does not get back from the list; read the items with the user's token and drop FSObjType 1 for a real "documents" count |
+| [Nested `$expand=X($select=…)` is rejected](rest-api/nested-select-inside-expand-is-rejected.md) | `$expand=RoleDefinitionBindings($select=Id)` is OData v4 syntax and SharePoint REST answers 400 InvalidClientQueryException even through SPHttpClient – select expanded properties with `X/Prop` in `$select` |
 
 ### lists/
 
