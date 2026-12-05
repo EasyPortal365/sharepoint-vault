@@ -14,7 +14,7 @@ last-reviewed: 2026-12-05
 
 ## Symptom
 
-An assistant answers "the library has 33 documents". The user opens the library and sees 30 files in one folder. Asked "how many Word files?", there is no way to answer from `ItemCount` at all.
+An assistant answers "the library has 33 documents". The user opens the library and sees 30 files and one folder. Asked "how many Word files?", there is no way to answer from `ItemCount` at all.
 
 ## Why
 
