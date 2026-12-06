@@ -24,11 +24,13 @@ Plausible hypotheses usually turn out wrong: memory pressure, a browser discardi
 `SPHttpClient` treats a 401 as an expired SharePoint auth cookie. Its cookie refresher (`SPBrowserCookieRefresher` in the page assembly) calls `refreshCookie`. When no popup is configured, that calls `_refreshCookieViaFullPageRedirect`, which sets:
 
 ```js
-window.location.href = '/_forms/default.aspx?ReturnUrl=' + encodeURIComponent(currentPathAndQuery);
+// simplified: the URL is built on the current web's absolute URL
+window.location.href = webAbsoluteUrl + '/_forms/default.aspx?ReturnUrl=' + encodeURIComponent(location.pathname + location.search);
 ```
 
 Notes from the current page code:
 
+- The refresh runs only for a 401 on the first attempt that carries no step-up claims in `WWW-Authenticate`. A 401 with a claims challenge is skipped, and so is a retry.
 - It is rate-limited to one redirect per 2 minutes, stored in `sessionStorage` under `spBrowserCookieRefresher.previousRedirectTime`.
 - Before redirecting it raises an `onBeforeFullPageRedirect` event. A handler can take over, and the code then logs "Redirect being handled by application".
 - Inside Microsoft Teams a different class (`SPTeamsCookieRefresher`) handles this.
