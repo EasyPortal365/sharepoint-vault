@@ -24,7 +24,7 @@ last-reviewed: 2026-12-06
 ]
 ```
 
-Upload the `.sppkg`, then approve the pending request in *SharePoint admin center › Advanced › API access* (or `Approve-PnPTenantServicePrincipalPermissionRequest`). The grant goes to the shared *SharePoint Online Web Client Extensibility* principal, so every SPFx solution in the tenant gets it — treat it as a tenant-wide decision.
+Upload the `.sppkg`, then approve the pending request in *SharePoint admin center › Advanced › API access* (or `Approve-PnPTenantServicePrincipalPermissionRequest`). The grant goes to the shared *SharePoint Online Client Extensibility Web Application Principal*, so every SPFx solution and script in the tenant can use it, and removing your solution does not revoke it — treat it as a tenant-wide decision.
 
 **2. Exchange right (Exchange admin, per mailbox and per user).**
 
@@ -33,6 +33,7 @@ Upload the `.sppkg`, then approve the pending request in *SharePoint admin cente
 Add-RecipientPermission -Identity colleague@contoso.com -Trustee sender@contoso.com -AccessRights SendAs
 # optional: also keep a copy in the colleague's Sent Items
 Set-Mailbox colleague@contoso.com -MessageCopyForSentAsEnabled $true
+# (for Send on Behalf the switch is -MessageCopyForSendOnBehalfEnabled)
 ```
 
 Send on Behalf (`Set-Mailbox -GrantSendOnBehalfTo`) also works, but recipients see "sender on behalf of colleague".
@@ -54,9 +55,16 @@ await graphClient.api('/me/sendMail').post({
 
 - The recipient sees `From: Colleague Name` only — nothing reveals who clicked Send (with Send As).
 - The sent copy is in the **signed-in user's** Sent Items, with the colleague shown as sender. If the colleague should see it too, enable `MessageCopyForSentAsEnabled` on their mailbox.
-- Exchange is the security boundary. Any "who may send as whom" rule inside your app is only UI: whoever holds Send As can do the same from Outlook, and without it Exchange refuses the send regardless of what your app allows (documented behaviour; the exact error text was not reproduced for this article). Say so in the settings screen instead of presenting the app rule as access control.
+- Exchange is the security boundary. Any "who may send as whom" rule inside your app is only UI: whoever holds Send As can do the same from Outlook, and without Send As / Send on Behalf the request fails with `ErrorSendAsDenied` regardless of what your app allows. Say so in the settings screen instead of presenting the app rule as access control.
 - Keep your own audit trail ("sent as X, started by Y") in your data — the recipient's copy won't carry it.
 
 ## Related trap: images in the signature
 
-If the mailbox signature contains `data:image/...;base64` images, convert them to **inline attachments** (`@odata.type: '#microsoft.graph.fileAttachment'`, `isInline: true`, `contentId`) and reference them as `cid:` in the HTML. Outlook and Gmail don't render `data:` URIs in received mail. Keep the image small — it travels with every message (a 2x-resolution logo at ~20 kB is plenty).
+Store the signature logo as `data:image/...;base64` if you like, but send it as an **inline attachment** (`@odata.type: '#microsoft.graph.fileAttachment'`, `isInline: true`, `contentId`) referenced as `cid:` in the HTML — the same way Outlook itself embeds signature images (`image001.png` attachments). Keep the image small: it travels with every message (a 2x-resolution logo at ~20 kB is plenty).
+
+## Sources
+
+- [Send Outlook messages from another user](https://learn.microsoft.com/graph/outlook-send-mail-from-other-user) — Mail.Send.Shared, `from`, Sent Items behaviour, `ErrorSendAsDenied`
+- [Connect to Entra ID-secured APIs in SPFx — considerations](https://learn.microsoft.com/sharepoint/dev/spfx/use-aadhttpclient#considerations) — grants are tenant-wide and survive solution removal
+- [Automatically save sent items in delegator's mailbox](https://learn.microsoft.com/exchange/recipients-in-exchange-online/manage-user-mailboxes/automatically-save-sent-items-in-delegator-s-mailbox) — `MessageCopyForSentAsEnabled`
+- [Shared mailboxes in Exchange Online — permissions](https://learn.microsoft.com/exchange/collaboration-exo/shared-mailboxes#which-permissions-should-you-use) — Send As vs Send on Behalf
