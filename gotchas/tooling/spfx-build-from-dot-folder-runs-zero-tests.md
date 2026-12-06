@@ -3,7 +3,7 @@ title: "SPFx build:ship from a folder whose path contains a dot directory (.work
 short-title: "Zero tests from a dot folder"
 summary: "An SPFx 1.22 (heft) project built from a git worktree placed in a folder starting with a dot ran Jest with '0 test suites', 'Total: 0', and the build exited 0 with a fresh .sppkg. The same commit in a folder without the dot ran all 739 tests. Heft does not treat zero tests as a failure, so a test gate in the build silently stops gating. Keep repositories and worktrees out of dot folders and assert the test count, not just the exit code."
 tags: [spfx, heft, jest, git-worktree, build, testing, ci]
-applies-to: SPFx 1.21+ projects built with heft (spfx-web-build-rig) whose release build runs Jest; any repo, worktree or CI checkout path that contains a directory starting with a dot
+applies-to: SPFx 1.22+ projects built with heft (spfx-web-build-rig) whose release build runs Jest; any repo, worktree or CI checkout path that contains a directory starting with a dot
 last-reviewed: 2026-12-06
 ---
 
@@ -49,4 +49,4 @@ const hasTests = countFiles(path.join(cwd, 'src'), /\.test\.[cm]?[jt]sx?$/) > 0;
 if (zero && hasTests) { console.error('Jest found no tests although src has some - failing the build'); process.exitCode = 1; }
 ```
 
-3. If you build from a worktree with a `node_modules` junction, remove the junction first (`fs.unlinkSync` or `rmdir` on the link) and only then run `git worktree remove --force`, so the cleanup never walks into the junction target.
+3. If you build from a worktree with a `node_modules` junction, remove the junction first (`fs.unlinkSync` or `rmdir` on the link) and only then run `git worktree remove --force`, as a precaution, so no recursive delete can follow the link into the main checkout's `node_modules`.
