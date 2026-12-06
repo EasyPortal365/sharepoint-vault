@@ -347,6 +347,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Licence-gated checks need their own state](graph/licence-gated-checks-need-their-own-state.md) | Graph answers a licence-gated read with an empty list, 403 `RequestFromNonPremiumTenant…` or 400 `AadPremiumLicenseRequired`, so a rule that returns no finding scores the tenant as compliant; read the tenant's licences from `/subscribedSkus` service plans, keep a rule → licence table, and show 'can't be checked – licence X missing' as a fourth state that is neither a finding nor OK and never closes an open finding |
 | [Outlook signature isn't in Graph](graph/outlook-signature-is-not-in-graph-take-it-from-sent-items.md) | No Graph endpoint for signatures; harvest it from Sent Items, turn `cid:` images into inline `fileAttachment`s |
 | [Audit query results: stream pages, don't cap](graph/purview-audit-records-stream-dont-cap.md) | A memory cap of 20,000 records per day looked like an edge case and truncated every day of a large tenant (165–350k records a day). Page through `/records`, write parts as you go, write the day header last and read period summaries instead of raw days |
+| [SPFx send-as another mailbox](graph/spfx-send-as-another-mailbox.md) | `/me/sendMail` with `from` needs Mail.Send.Shared + Exchange Send As; the copy lands in the signed-in user's Sent Items |
 
 ### azure-functions/
 
