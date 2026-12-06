@@ -4,7 +4,7 @@ short-title: ETag key is `@odata.etag`
 summary: "SPHttpClient speaks OData v4: the item ETag comes as `@odata.etag`; reading `odata.etag` yields undefined and your IF-MATCH protection quietly disappears"
 tags: [rest-api, spfx, concurrency, etag]
 applies-to: SharePoint Online, SPFx
-last-reviewed: 2026-10-09
+last-reviewed: 2026-12-06
 ---
 
 # The ETag key is `@odata.etag` in OData v4 – reading `odata.etag` silently turns IF-MATCH into `*`
@@ -50,3 +50,5 @@ Then replace every hand-written `['odata.etag']` with it, and add a small unit t
 
 - Once the ETag really works, a second save of the same item from the same in-memory copy fails with **412** – your own successful write changed the item, so the ETag you hold no longer matches (SharePoint returns 412 on a mismatching `If-Match`, per the same Microsoft page). Re-read the item (or take the new ETag) after each write. See [Adding an attachment changes the item's ETag](./adding-an-attachment-changes-the-item-etag.md) for the same effect caused by attachments.
 - Don't "fix" a 412 by switching to `IF-MATCH: *` – that removes the protection you just restored.
+- **The fail-closed variant looks completely different.** Code that refuses to write without an ETag (a sequence counter, a lock row) never overwrites anything – instead *every* conditional update reports a conflict. A typical number series then hands out the first number (the row is being created, no ETag needed) and fails on every following one with "someone else is allocating at the same time". If a retry loop gives up on the second call every time, check the ETag key first.
+- **Unit-test fakes hide it.** A fake SharePoint that returns `'odata.etag'` makes the broken code pass. Let fakes return the shape `SPHttpClient` really gets: `@odata.etag`.
