@@ -29,7 +29,7 @@ Measured live on a list of about fifty items, eleven of them with the link fille
 
 ## Why
 
-The Hyperlink field stores two values (URL and description) in one column – that is why it reads back as an object. Microsoft does not document why the filter translator refuses it; the 400 above is the observed behaviour.
+The Hyperlink field stores two values (URL and description) in one column – that is why it reads back as an object. Why the filter translator refuses it is not established here; the 400 above is the observed behaviour.
 
 ## Fix
 
