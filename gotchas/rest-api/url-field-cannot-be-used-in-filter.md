@@ -1,7 +1,7 @@
 ---
 title: A Hyperlink (URL) column cannot be used in REST `$filter` — SharePoint answers 400, so a duplicate check on a link needs a text twin
 short-title: A Hyperlink (URL) column cannot be used in `$filter`
-summary: "`$filter=MyLink eq '…'` (or `substringof`) on a Hyperlink/Picture column returns HTTP 400 \"field of type URL cannot be used in the query filter expression\" (measured); for a duplicate check store a normalized copy in a single-line text column (indexable), or read with `$select` and compare in code on small lists"
+summary: "`$filter=MyLink eq '…'` on a Hyperlink column returns HTTP 400 \"field of type URL cannot be used in the query filter expression\" (measured); for a duplicate check store a normalized copy in a single-line text column (indexable), or read with `$select` and compare in code on small lists"
 tags: [rest-api, odata, filter, fields, hyperlink]
 applies-to: SharePoint Online (REST `/_api/web/lists/.../items`, SPFx SPHttpClient included)
 last-reviewed: 2026-12-07
@@ -9,9 +9,9 @@ last-reviewed: 2026-12-07
 
 # A Hyperlink (URL) column cannot be used in REST `$filter` — SharePoint answers 400, so a duplicate check on a link needs a text twin
 
-> **Bottom line.** A column of type Hyperlink or Picture (`FieldUrl`, `TypeAsString: "URL"`) is not filterable over REST. Any `$filter` that names it – `eq`, `substringof`, `startswith` – comes back as **HTTP 400**, not as an empty result. If you need to look records up by a link (for example "is this profile URL already in the list?"), keep a normalized copy of the link in a single-line text column and filter on that; on a small list you can also read the column with `$select` and compare in code.
+> **Bottom line.** A column of type Hyperlink (`FieldUrl`, `TypeAsString: "URL"`) is not filterable over REST. A `$filter` that names it comes back as **HTTP 400**, not as an empty result (measured with `eq`; the error text refuses the field itself, not the operator). If you need to look records up by a link (for example "is this profile URL already in the list?"), keep a normalized copy of the link in a single-line text column and filter on that; on a small list you can also read the column with `$select` and compare in code.
 >
-> **Ve zkratce.** Sloupec typu Hypertextový odkaz nebo Obrázek (`FieldUrl`) přes REST filtrovat nejde. Každý `$filter`, který ho jmenuje – `eq`, `substringof`, `startswith` – vrátí **HTTP 400**, ne prázdný výsledek. Potřebuješ-li hledat záznam podle odkazu (třeba „je tenhle profil už v seznamu?“), drž normalizovanou kopii odkazu v jednořádkovém textovém sloupci a filtruj na ni; u malého seznamu jde i načíst sloupec přes `$select` a porovnat v kódu.
+> **Ve zkratce.** Sloupec typu Hypertextový odkaz (`FieldUrl`) přes REST filtrovat nejde. `$filter`, který ho jmenuje, vrátí **HTTP 400**, ne prázdný výsledek (změřeno s `eq`; chyba odmítá samotné pole, ne operátor). Potřebuješ-li hledat záznam podle odkazu (třeba „je tenhle profil už v seznamu?“), drž normalizovanou kopii odkazu v jednořádkovém textovém sloupci a filtruj na ni; u malého seznamu jde i načíst sloupec přes `$select` a porovnat v kódu.
 
 ## Symptom
 
@@ -25,11 +25,11 @@ GET /_api/web/lists/GetByTitle('Contacts')/items?$filter=ProfileLink eq 'https:/
 
 (Measured on a Czech-language site; the message above is a translation of the localized text. The exact English wording may differ.)
 
-Measured live on a list with a few dozen items, a handful of them with the link filled in. The column itself reads fine with `$select=ProfileLink` – it comes back as `{ Url, Description }` – only filtering is refused.
+Measured live on a list of about fifty items, eleven of them with the link filled in. The column itself reads fine with `$select=ProfileLink` – it comes back as `{ Url, Description }` – only filtering is refused.
 
 ## Why
 
-The Hyperlink field stores two values (URL and description) in one column. The REST/OData filter translator only accepts field types it can map to a single comparable value, and `URL` is not on that list, so the request is rejected before any query runs.
+The Hyperlink field stores two values (URL and description) in one column – that is why it reads back as an object. Microsoft does not document why the filter translator refuses it; the 400 above is the observed behaviour.
 
 ## Fix
 
@@ -40,7 +40,7 @@ Pick by list size and how often you look up:
 
 Normalize the same way on both sides – users paste regional hosts (`cz.example.com`), mobile hosts and links with `?trk=` parameters, and an exact-string compare misses all of them.
 
-Not measured here: CAML `<Eq>` on a URL field via `GetItems`. Test it before relying on it.
+Not measured here: other operators (`substringof`, `startswith`), Picture columns, and CAML `<Eq>` on a URL field via `GetItems`. Test them before relying on them.
 
 ## Related
 
