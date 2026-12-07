@@ -3,7 +3,7 @@ title: Get an SPFx user token for your own API from the browser console
 short-title: Token for your own API from the console
 summary: "To test an Entra-protected API (Azure Function, App Service) with a real user token, `SP.OAuth.Token/Acquire` answers 400 “Resource is not allowed” – but any modern SharePoint page can load SPFx's own `AadTokenProviderFactory` through `_spComponentLoader` and get exactly the token a web part would get"
 tags: [spfx, azure-functions, authentication, troubleshooting]
-applies-to: SharePoint Online, SharePoint Framework 1.15+ (AadHttpClient / AadTokenProvider), APIs approved in API access
+applies-to: SharePoint Online, SharePoint Framework (AadHttpClient / AadTokenProvider), APIs approved in API access
 last-reviewed: 2026-12-07
 ---
 
@@ -16,7 +16,7 @@ last-reviewed: 2026-12-07
 ## Symptom
 
 - You need to call your API (for example an Azure Function with Entra authentication) as a signed-in user. Anonymous calls answer 401, which is correct.
-- `POST /_api/SP.OAuth.Token/Acquire` with `{"resource":"api://<tenant-id>/<your-api>"}` answers **400 “Resource is not allowed.”** (measured 2026-12-07). The endpoint only issues tokens for a short list of first-party resources.
+- `POST /_api/SP.OAuth.Token/Acquire` with `{"resource":"api://<tenant-id>/<your-api>"}` answers **400 “Resource is not allowed.”** (measured 2026-12-07). It refuses Microsoft Graph the same way (see Related), so it is no route to API tokens.
 - Rebuilding and deploying the web part just to test the server is slow, and it mixes two changes.
 
 ## The working path
@@ -42,7 +42,8 @@ Then call the API with `Authorization: Bearer ${window.__tok}` from the same con
 
 ## Notes
 
-- **It is the real thing.** The token is minted by the *SharePoint Online Client Extensibility* principal, the same one the web part uses. So the API sees the same audience and `scp` (`user_impersonation`) the web part will send. If the scope was never approved in *API access*, `getToken` fails here exactly as it fails in the web part.
+- **It is the real thing.** SPFx gets API tokens through the *SharePoint Online Client Extensibility Web Application Principal* ([Microsoft Learn](https://learn.microsoft.com/sharepoint/dev/spfx/use-aadhttpclient)), and this snippet goes through the same SPFx provider. In our measurement the API received the expected audience (the API's app ID) and `scp` `user_impersonation`.
+- **A diagnostic, not production code.** The component ids and `startNewRoot()` are framework internals. Microsoft recommends `AadHttpClient` over depending on internal provider implementations ([Microsoft Learn](https://learn.microsoft.com/sharepoint/dev/spfx/use-aadtokenprovider)). Use the snippet to test a server, never ship it.
 - **Check who you are first.** If one browser profile holds more than one account (admin and normal user), read `/_api/web/currentuser` before you draw conclusions. Per-user behaviour (limits, exceptions, rights) differs.
 - **Test old and new clients in one go.** To prove that a new server stays compatible, send the request body the old client sends (without the new field) and the new one (with it), from the same console and the same token.
 - **Some console tools mask values.** Some browser automation tools hide JWT-shaped values. That can include a version string like `1.16.0`, which has two dots like a JWT. Join or split such a value before you return it.
