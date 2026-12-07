@@ -1,10 +1,10 @@
 ---
 title: "Performance measurements taken in a hidden browser tab are worthless — and they look like a freeze"
 short-title: Measuring a page in a hidden tab
-summary: Hidden tabs never fire `requestAnimationFrame` and clamp `setTimeout` to ~1/s, so the run times out and looks like the very freeze you were chasing (and the code under test never ran either); CSS transitions never advance either, so `getBoundingClientRect()` keeps returning the previous position
+summary: Hidden tabs never fire `requestAnimationFrame` and clamp `setTimeout` to ~1/s, so the run times out and looks like the very freeze you were chasing (and the code under test never ran either); CSS transitions never advance either, so `getBoundingClientRect()` keeps returning the previous position; a tab in a minimised window has `innerWidth 0` and web parts never mount
 tags: [tooling, debugging, performance, devtools, requestanimationframe, timers, automation]
 applies-to: Any browser automation or console-driven measurement (Chrome/Edge; SPFx pages included)
-last-reviewed: 2026-09-10
+last-reviewed: 2026-12-07
 ---
 
 # Performance measurements taken in a hidden browser tab are worthless — and they look like a freeze
@@ -65,6 +65,18 @@ Then:
 
 - **Treat zeros with suspicion.** In a hidden tab, "0 redraws, 0 observer wake-ups, flat heap" is more likely to mean *suspended* than *healthy*. A negative result from a suspended tab is not evidence of absence.
 - **Prefer in-page instrumentation over remote driving** for anything that must run over time: have the page count events into a global itself, then read that global later in a single synchronous call. The counters keep working across your own tool's round-trips, and the numbers come from whatever the tab actually did.
+
+## Variant: the tab of a minimised window has a zero-size viewport
+
+A tab in a **minimised** window is worse than a background tab: `window.innerWidth` and `innerHeight` are `0`. Many page frameworks — SharePoint's modern page included — do not mount web parts into a zero-size canvas, so the controls your script drives (a text box, a Send button) are simply not there. A batch of automated questions then records "element not found" for every case and reports 0/N, which reads like a total regression of the build under test.
+
+Observed twice in the same automation setup a day apart (December 2026), each time after the browser window had been minimised between runs: the existing tab reported `innerWidth 0` and no input element, a **new** tab opened by the automation tool in the same group reported the normal width and the page rendered.
+
+```js
+if (!window.innerWidth) throw new Error('zero-size viewport (minimised window) - open the run in a new, active tab');
+```
+
+Put that guard at the start of any long automated run, and when it fires, open a fresh tab rather than retrying in the old one.
 
 ## Why this is worth a page of its own
 
