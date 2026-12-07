@@ -350,6 +350,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Outlook signature isn't in Graph](graph/outlook-signature-is-not-in-graph-take-it-from-sent-items.md) | No Graph endpoint for signatures; harvest it from Sent Items, turn `cid:` images into inline `fileAttachment`s |
 | [Audit query results: stream pages, don't cap](graph/purview-audit-records-stream-dont-cap.md) | A memory cap of 20,000 records per day looked like an edge case and truncated every day of a large tenant (165–350k records a day). Page through `/records`, write parts as you go, write the day header last and read period summaries instead of raw days |
 | [SPFx send-as another mailbox](graph/spfx-send-as-another-mailbox.md) | `/me/sendMail` with `from` needs Mail.Send.Shared + Exchange Send As; the copy lands in the signed-in user's Sent Items |
+| [Duplicate driveItem hits eat the search size](graph/search-driveitem-duplicate-hits-eat-size.md) | `/search/query` can return one file as several hits; dedupe before trimming to `size` and request a reserve |
 
 ### azure-functions/
 
