@@ -101,6 +101,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Author/Editor rewrite without a new version depends on the item's state](rest-api/validateupdatelistitem-no-new-version-depends-on-item-state.md) | bNewDocumentUpdate:true keeps the version only for major-only libraries, folders and drafts; a published file in a minor-version library becomes a 1.1 draft, an approved item goes back to pending; lists can re-approve in the same call, libraries cannot; CSOM SystemUpdate writes only Author |
 | [Library ItemCount is not the number of files the user sees](rest-api/library-itemcount-is-not-what-the-user-sees.md) | ItemCount counts folders and items the current user does not get back from the list; read the items with the user's token and drop FSObjType 1 for a real "documents" count |
 | [Nested `$expand=X($select=…)` is rejected](rest-api/nested-select-inside-expand-is-rejected.md) | `$expand=RoleDefinitionBindings($select=Id)` is OData v4 syntax and SharePoint REST answers 400 InvalidClientQueryException even through SPHttpClient – select expanded properties with `X/Prop` in `$select` |
+| [A Hyperlink (URL) column cannot be used in `$filter`](rest-api/url-field-cannot-be-used-in-filter.md) | `$filter=MyLink eq '…'` (or `substringof`) on a Hyperlink/Picture column returns HTTP 400 "field of type URL cannot be used in the query filter expression" (measured); for a duplicate check store a normalized copy in a single-line text column (indexable), or read with `$select` and compare in code on small lists |
 
 ### lists/
 
