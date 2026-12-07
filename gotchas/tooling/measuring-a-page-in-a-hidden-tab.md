@@ -68,7 +68,7 @@ Then:
 
 ## Variant: the tab of a minimised window has a zero-size viewport
 
-A tab in a **minimised** window is worse than a background tab: `window.innerWidth` and `innerHeight` are `0`. In the observed case SharePoint's modern page did not render the web part at all, so the controls your script drives (a text box, a Send button) are simply not there. A batch of automated questions then records "element not found" for every case and reports 0/N, which reads like a total regression of the build under test.
+A tab in a **minimised** window is worse than a background tab: `window.innerWidth` is `0`. In the observed case SharePoint's modern page did not render the web part at all, so the controls your script drives (a text box, a Send button) are simply not there. A batch of automated questions then records "element not found" for every case and reports 0/N, which reads like a total regression of the build under test.
 
 Observed twice in the same automation setup a day apart (December 2026), each time after the browser window had been minimised between runs: the existing tab reported `innerWidth 0` and no input element, a **new** tab opened by the automation tool in the same group reported the normal width and the page rendered.
 
