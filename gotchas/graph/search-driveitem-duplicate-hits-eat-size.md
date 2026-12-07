@@ -9,9 +9,9 @@ last-reviewed: 2026-12-07
 
 # Microsoft Search returns the same driveItem more than once
 
-> **Bottom line.** A `POST /search/query` for `driveItem` can return the same file as two hits (a different URL shape, the same name and modification time). If you ask for `size: 5` and dedupe *later* — when building the answer — the repeats are gone, but so are the slots they took: "show my latest 5 files" ends up with 2 or 3. Dedupe while converting hits, request a reserve (for example `size × 2`), and trim to the wanted count only after deduping.
+> **Bottom line.** A `POST /search/query` for `driveItem` can return the same file as more than one hit. If you ask for `size: 5` and dedupe *later* — when building the answer — the repeats are gone, but so are the slots they took: "show my latest 5 files" ends up with 2 or 3. Dedupe while converting hits, request a reserve (for example `size × 2`), and trim to the wanted count only after deduping.
 >
-> **Ve zkratce.** `POST /search/query` pro `driveItem` umí vrátit tentýž soubor jako dva výsledky (jiná podoba adresy, stejný název i čas změny). Když se žádá `size: 5` a duplicity se slučují až později, opakování zmizí, ale s ním i místa, která zabralo – „posledních 5 souborů“ dá 2 nebo 3. Slučujte už při převodu výsledků, žádejte rezervu (třeba `size × 2`) a na požadovaný počet ořízněte až po sloučení.
+> **Ve zkratce.** `POST /search/query` pro `driveItem` umí vrátit tentýž soubor jako víc výsledků. Když se žádá `size: 5` a duplicity se slučují až později, opakování zmizí, ale s ním i místa, která zabralo – „posledních 5 souborů“ dá 2 nebo 3. Slučujte už při převodu výsledků, žádejte rezervu (třeba `size × 2`) a na požadovaný počet ořízněte až po sloučení.
 
 ## Symptom
 
@@ -26,7 +26,7 @@ A "latest files" listing over the user's OneDrive:
 }] }
 ```
 
-returns hits where the same file appears twice — once as `…/Documents/Report.docx`, once with a query string or as a `_layouts/15/Doc.aspx?sourcedoc=…` link. An AI answer built on that material cites each file twice and counts "6 files" where there are 3. Removing duplicates when assembling the answer fixes the repeats, but the user who asked for 5 now gets 2.
+returned hits where every file appeared twice (observed on a real tenant: 6 hits, 3 files). We did not inspect what distinguished the duplicate hits, so the dedupe key below covers both a normalized URL and name + modification time. An AI answer built on that material cites each file twice and counts "6 files" where there are 3. Removing duplicates when assembling the answer fixes the repeats, but the user who asked for 5 now gets 2.
 
 ## Cause
 
@@ -56,7 +56,7 @@ const res = await graph.api('/search/query').post({ requests: [{ ...request, siz
 const hits = uniqueHits(res.value[0].hitsContainers[0].hits || []).slice(0, want);
 ```
 
-Keep a second dedupe at the point where results from several sources are merged. For calendar events, put the start time into the key — occurrences of a recurring meeting share one link.
+Keep a second dedupe at the point where results from several sources are merged. If you merge calendar events too, keep the start time in the key so that separate occurrences of a meeting are not collapsed into one.
 
 ## Check
 
