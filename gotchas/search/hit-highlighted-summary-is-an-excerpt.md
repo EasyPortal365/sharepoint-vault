@@ -1,6 +1,6 @@
 ---
 title: "HitHighlightedSummary is an excerpt – a missing word is not proof of absence"
-summary: Search drops text between highlighted terms (<ddd/>), so a relevance filter over the summary discards the right document; verify the word with a Path-scoped count query, and send summarylength=1000 to get about five times more text per hit
+summary: Search drops text between highlighted terms (<ddd/>), so a relevance filter over the summary discards the right document; verify the word with a Path-scoped count query, and send summarylength=1000 to get up to 1,000 characters per hit instead of about 175
 tags: [search, kql, rag, relevance]
 applies-to: SharePoint Online Search REST
 last-reviewed: 2026-12-08
@@ -42,6 +42,10 @@ The default summary is short, and the request can change that at no extra cost. 
 | `&summarylength=1000` | 253, 994, 992, 618 / 523, 261, 1000, 993, 998 |
 | `&maxsnippetlength=1000&desiredsnippetlength=600` | 172–179 (no change) |
 
-So `summarylength` is the parameter that matters; the two snippet parameters changed nothing, alone or combined
-with it. A longer summary gives a relevance filter, a re-ranker and the prompt several times more text per hit.
-It is still an excerpt with gaps, so the count-query check above stays.
+So `summarylength` is the parameter that changed the result; the two snippet parameters changed nothing, alone
+or combined with it. That is the opposite of what the parameter descriptions in the
+[Search REST API overview](https://learn.microsoft.com/sharepoint/dev/general-development/sharepoint-search-rest-api-overview)
+suggest (they tie `DesiredSnippetLength` and `MaxSnippetLength` to the hit-highlighted summary), so measure it on
+your tenant before you rely on it. A longer summary gives a relevance filter, a re-ranker and the prompt more text
+per hit (737 characters on average in this run, against 176). It is still an excerpt with gaps, so the count-query
+check above stays.
