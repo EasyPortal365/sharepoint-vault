@@ -1,16 +1,16 @@
 ---
 title: "HitHighlightedSummary is an excerpt – a missing word is not proof of absence"
-summary: Search drops text between highlighted terms (<ddd/>), so a relevance filter over the summary discards the right document; verify the word with a Path-scoped count query instead
+summary: Search drops text between highlighted terms (<ddd/>), so a relevance filter over the summary discards the right document; verify the word with a Path-scoped count query, and send summarylength=1000 to get about five times more text per hit
 tags: [search, kql, rag, relevance]
 applies-to: SharePoint Online Search REST
-last-reviewed: 2026-12-05
+last-reviewed: 2026-12-08
 ---
 
 # HitHighlightedSummary is an excerpt – a missing word is not proof of absence
 
-> **Bottom line.** `HitHighlightedSummary` keeps the highlighted terms and drops text between them (`<ddd/>`). A client-side filter that requires every question word in title + summary will throw away the right document. When the summary is elided, treat a missing word as "unknown" and check it with a count query on that one document: `(<word>*) AND Path:"<document url>"`.
+> **Bottom line.** `HitHighlightedSummary` keeps the highlighted terms and drops text between them (`<ddd/>`). A client-side filter that requires every question word in title + summary will throw away the right document. When the summary is elided, treat a missing word as "unknown" and check it with a count query on that one document: `(<word>*) AND Path:"<document url>"`. Send `summarylength=1000` with the query: the summary grows from about 175 to up to 1,000 characters for free.
 >
-> **Ve zkratce.** Úryvek z hledání vynechává text mezi zvýrazněnými slovy. Filtr, který chce všechna slova otázky v názvu a úryvku, zahodí správný dokument. U zkráceného úryvku je chybějící slovo „nevím“ – ověř ho dotazem na ten jeden dokument.
+> **Ve zkratce.** Úryvek z hledání vynechává text mezi zvýrazněnými slovy. Filtr, který chce všechna slova otázky v názvu a úryvku, zahodí správný dokument. U zkráceného úryvku je chybějící slovo „nevím“ – ověř ho dotazem na ten jeden dokument. K dotazu posílej `summarylength=1000`: úryvek naroste ze zhruba 175 až na 1 000 znaků bez požadavku navíc.
 
 ## Symptom
 
@@ -30,3 +30,18 @@ The live summary was `Pracovní <ddd/> skladu` ("Working <…> warehouse") – t
 - Only verify hits whose **title** already carries part of the topic, and only when the summary is actually elided – otherwise one query per hit adds up. Cap the number of checks.
 - Skip the check for a word with zero hits in the whole scope – it cannot be in any one document.
 - Feed your test fixtures summaries with gaps, the way Search returns them.
+
+## Ask for a longer summary first
+
+The default summary is short, and the request can change that at no extra cost. Measured on SharePoint Online
+(`GET /_api/search/query`, 2026-12-08, nine rows across two queries):
+
+| Request | Length of `HitHighlightedSummary` (tags stripped) |
+|---|---|
+| no length parameter | 172–179 characters |
+| `&summarylength=1000` | 253, 994, 992, 618 / 523, 261, 1000, 993, 998 |
+| `&maxsnippetlength=1000&desiredsnippetlength=600` | 172–179 (no change) |
+
+So `summarylength` is the parameter that matters; the two snippet parameters changed nothing, alone or combined
+with it. A longer summary gives a relevance filter, a re-ranker and the prompt several times more text per hit.
+It is still an excerpt with gaps, so the count-query check above stays.

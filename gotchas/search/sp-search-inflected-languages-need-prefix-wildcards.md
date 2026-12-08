@@ -4,7 +4,7 @@ short-title: Inflected-language queries hit 0 — use `stem*`, and zero hits is 
 summary: KQL is implicit AND and matches exact word forms, so Czech inflected forms miss; add a `stem*` variant in code, relax before giving up, and never serve a date-sorted inventory as sources for a specific question
 tags: [search, kql, rag, ai, language]
 applies-to: SharePoint Online Search REST (/_api/search/query)
-last-reviewed: 2026-11-14
+last-reviewed: 2026-12-08
 ---
 
 # SharePoint Search finds nothing for a question in an inflected language — add prefix-wildcard stems
@@ -70,6 +70,12 @@ returns phrases and full inflected words anyway.
   the same tenant, with the same synonym group and no site scope: `schval* (strop* OR limit* OR pravomoc*)` returned 1 245 hits without the target directive in the
   top five, `schvalov* (strop* OR limit* OR pravomoc*)` returned 169 with it at position 2.
 - KQL supports the wildcard only at the end of a term, never in front of it.
+- **The query language parameter does not do the inflection for you.** Measured on SharePoint Online on 2026-12-08:
+  twelve Czech word forms in six pairs, each sent four ways – no parameter, `culture=1029` (Czech), `culture=1033`
+  (English), and `culture=1029&enablestemming=false`. `TotalRows` was identical across all four variants for every
+  word, and the inflected form always found fewer documents than the base form (`docházce` 1 vs `docházka` 9,
+  `rozpočtu` 6 vs `rozpočet` 21, `nabídce` 10 vs `nabídka` 23, `objednávce` 3 vs `objednávka` 7). The stem variant
+  in code is still needed.
 - **A supplementary query into a narrower scope must not be stricter than the main search.** If you boost
   preferred places by running an extra query restricted to them (`(query) Path:"https://…/Benefits/*"`) and merging
   its hits in, run it at the same relaxation step at which the main search succeeded. Measured: `domova
