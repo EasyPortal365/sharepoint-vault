@@ -405,6 +405,7 @@ The standard server-side companion of an SPFx solution — and its own set of tr
 | [Default library title differs in the index](search/default-library-title-in-index-differs-from-ui.md) | Search returns "<Site> - Documents" while the UI says the localized name; match on title, URL and default-library aliases |
 | [HitHighlightedSummary is an excerpt – a missing word is not proof of absence](search/hit-highlighted-summary-is-an-excerpt.md) | Search drops text between highlighted terms (<ddd/>), so a relevance filter over the summary discards the right document; verify the word with a Path-scoped count query, and send summarylength=1000 to get up to 1,000 characters per hit instead of about 175 |
 | [Sort by Write floods "latest of a series"](search/sort-by-write-floods-latest-of-a-series.md) | For 'the latest minutes / price list / version', do not sort the search itself by Write. Retrieve a wider sample by relevance, re-order that sample by date, then cut. Prefer the date in the title over the file's modified date. |
+| [Date window on Write drops the right documents](search/date-window-on-write-drops-documents-about-that-period.md) | Write is the file's last-modified date, not the period a document covers. Treat a date window taken from the question as a first attempt: if it yields nothing relevant, search again without it and say the source may be from another period. |
 
 ### powershell/
 
