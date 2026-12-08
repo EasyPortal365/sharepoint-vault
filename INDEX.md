@@ -2,7 +2,7 @@
 
 Every single thing in the vault, on one page. Section names link to folder READMEs; leaves link straight to the content.
 
-*Last updated: 2026-12-07*
+*Last updated: 2026-12-08*
 
 - 🧰 **[scripts/](scripts/)** — PowerShell scripts with comment-based help, read-only unless stated
   - [Terminal animations](scripts/media/) — the writing scripts as an animated PowerShell console; plain SVG, no JavaScript, respects `prefers-reduced-motion`
@@ -293,7 +293,7 @@ Every single thing in the vault, on one page. Section names link to folder READM
     - [Read-only file view for editors](gotchas/spfx/read-only-file-view-for-users-who-can-edit.md) — Office for the web in embedview or interactivepreview hides the editing toolbar, but its full-screen button opens “Edit document”, and the `/preview` API returns 403 to a user with Contribute – a PDF viewer in an iframe (`content?format=pdf` for Office files) is the reliable read-only view
     - [OneDrive to SharePoint from SPFx](gotchas/spfx/onedrive-from-spfx-cross-host-and-copy-jobs.md) — An SPFx page on `<tenant>.sharepoint.com` cannot call `<tenant>-my.sharepoint.com` (CORS) and cannot get a SharePoint token, but `CreateCopyJobs` called on the DESTINATION site accepts a OneDrive source and keeps version history and dates; granting an admin access to someone else's OneDrive is not possible from the browser (Tenant CSOM only on -admin) and needs an app-only identity
     - [Native date input follows the browser locale](gotchas/spfx/native-date-input-shows-the-browser-locale-not-your-app-language.md) — `<input type="date">` formats the date by the browser locale (in our Chrome test `lang` changed nothing), so a Czech user with an English Chrome reads 12/04/2026 as 12 April when it holds 4 December
-    - [Page reloads itself on a 401 (cookie refresh)](gotchas/spfx/page-reloads-itself-cookie-refresh-full-page-redirect.md) — A 401 on an SPHttpClient request makes SharePoint refresh its auth cookie by redirecting the whole page through /_forms/default.aspx, which throws away unsaved state. Record who started the navigation and save work on pagehide.
+    - [Page reloads itself on a 401 (cookie refresh)](gotchas/spfx/page-reloads-itself-cookie-refresh-full-page-redirect.md) — A 401 on an SPHttpClient request makes SharePoint refresh its auth cookie by redirecting the whole page through /_forms/default.aspx, which throws away unsaved state. A common trigger is SPHttpClient called against another SharePoint host (OneDrive -my) with a URL taken from search results. Record who started the navigation, save work on pagehide, and use plain fetch for other hosts.
     - [Token for your own API from the console](gotchas/spfx/token-for-your-own-api-from-the-browser-console.md) — To test an Entra-protected API (Azure Function, App Service) with a real user token, `SP.OAuth.Token/Acquire` answers 400 “Resource is not allowed” – but any modern SharePoint page can load SPFx's own `AadTokenProviderFactory` through `_spComponentLoader` and get exactly the token a web part would get
   - **app-catalog/**
     - [Three `.sppkg` packaging pitfalls](gotchas/app-catalog/sppkg-packaging-pitfalls.md) — ASCII-only solution name, icon exactly 96×96, Publisher column is AppSource-only
