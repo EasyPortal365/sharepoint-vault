@@ -1,9 +1,9 @@
 ---
 title: "HitHighlightedSummary is an excerpt – a missing word is not proof of absence"
-summary: Search drops text between highlighted terms (<ddd/>), so a relevance filter over the summary discards the right document; verify the word with a Path-scoped count query, and send summarylength=1000 to get up to 1,000 characters per hit instead of about 175 – but longer summaries (start-of-document and highlighted alike) let filters find topic words in unrelated places, so cap what filters read from them
+summary: Search drops text between highlighted terms (<ddd/>), so a relevance filter over the summary discards the right document; verify the word with a Path-scoped count query, and send summarylength=1000 to get up to 1,000 characters per hit instead of about 175 – but longer summaries (start-of-document and highlighted alike) let filters find topic words in unrelated places, so store the short summary as the field the whole pipeline reads and keep the full text apart for the one consumer built for it
 tags: [search, kql, rag, relevance]
 applies-to: SharePoint Online Search REST
-last-reviewed: 2026-12-09
+last-reviewed: 2026-12-10
 ---
 
 # HitHighlightedSummary is an excerpt – a missing word is not proof of absence
@@ -69,12 +69,19 @@ in two fragments and "service" in a third. The filter found the topic words in u
 document through. Capping only start-of-document summaries did not fix it; on the same build, removing the
 parameter did (2 of 2 runs correct against 0 of 1 with it).
 
-- The cause is the length of what the filter reads, not the type of summary. Use one rule in one place: let
-  relevance filters read only the length they were tuned on (a named constant, e.g. 180 characters) from
-  every summary the long-summary request returns – highlighted or not. Re-rankers and the prompt can still
-  get the whole text.
+Capping only what the filters read was not enough either. The re-ranker and the prompt (for documents that are
+not read in full) still got the long text, so ranking and source text differed from the short-summary baseline
+and the price-list question still failed in 3 of 4 runs. What fixed the class was deciding at the source.
+
+- The cause is the length of the text, not the type of summary, and it hits every consumer tuned on the short
+  summary – filters, re-ranker and prompt alike. Decide once, where the hit is built: store the short summary
+  (cut to the length everything was tuned on, e.g. 180 characters – in our measurement identical to the default
+  summary for 142 of 142 hits) as the field everyone reads, and the full text in a separate field only for the
+  one consumer that was built for it (an LLM judge, for example). No per-consumer flags.
 - Keep the excerpt type with the hit (no `<cN>` tag = start of document) for merging, not for the filter.
-- When code copies a hit into a new object, carry these flags along, or the filter reads the full text again.
 - When the same document comes from several queries, keep the highlighted summary rather than the start of the
   document.
-- Changing what a filter reads is a change to the filter: test it at the filter level.
+- Changing what a filter reads is a change to the filter: test it at the filter level, and test the whole path
+  (the same documents with long and short summaries must give the same selection, order and prompt text).
+- Giving the longer text back to the filters or the prompt is a separate piece of work: it helps some questions
+  and hurts others, so retune the filters and the source-text budget together and measure on a question set.
