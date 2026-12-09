@@ -59,8 +59,9 @@ more random text from such hits and lets weak documents through.
 
 Measured on a RAG pipeline (2026-12-09): with the long summary, a sales handbook whose first 1,000 characters
 mention "three services" passed as a hit for "service price lists", was read in depth and took 92 % of the
-prompt's source text; the answer lost the actual price list in 4 of 7 runs. Same build, only the parameter
-removed: weak documents in the prompt 0 of 4 runs, 7 of 7 with it.
+prompt's source text; the answer lost the actual price list in 4 of 7 runs. Across builds, weak documents were
+in the prompt in 7 of 7 runs with the parameter and 0 of 4 without it; on one build with only the parameter
+removed, 2 of 2 against 0 of 2.
 
 - Keep the excerpt type with the hit: no `<cN>` tag = start of document.
 - Let relevance filters read only the length they were tuned on (a named constant, e.g. 180 characters) from
