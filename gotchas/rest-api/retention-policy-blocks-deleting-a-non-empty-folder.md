@@ -26,7 +26,7 @@ The document was already in the target library, but the process reported "interr
 
 ## Cause
 
-Microsoft documents this in "Unable to delete items in SharePoint and OneDrive": a retention policy can prevent folder deletion, and the files inside must be moved or deleted first. A site under retention has a "Preservation Hold Library" in its site contents.
+Microsoft documents this in [Unable to delete items in SharePoint and OneDrive](https://learn.microsoft.com/troubleshoot/sharepoint/administration/unable-to-delete-files): a retention policy can prevent folder deletion, and the files inside must be moved or deleted first. Deleting a file under a retention policy is allowed – SharePoint copies the original into the site's Preservation Hold library, which it creates when first needed ([Learn about retention for SharePoint and OneDrive](https://learn.microsoft.com/purview/retention-policies-sharepoint)). The error code `-2130575223` is what we saw on the affected site.
 
 ## Fix
 

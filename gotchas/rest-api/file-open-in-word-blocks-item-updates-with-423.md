@@ -3,15 +3,15 @@ title: A document open in Word blocks updates to its list item with 423 — chec
 short-title: File open in Word blocks item updates (423)
 summary: "PATCH and ValidateUpdateListItem both fail with `423 -2147018894` while Word holds the file; `File/LockedByUser` tells you who, before anything is written"
 tags: [rest-api, document-library, file-lock, co-authoring, workflow]
-applies-to: "SharePoint Online REST, document library list items, Word for the web / desktop co-authoring lock"
+applies-to: "SharePoint Online REST, document library list items, Word co-authoring (shared) lock – measured with Word for the web"
 last-reviewed: 2026-12-09
 ---
 
 # A document open in Word blocks updates to its list item with 423
 
-> **Bottom line.** While someone has a document open in Word (desktop or Word for the web), SharePoint refuses changes to the **columns of its list item**: `PATCH …/items(id)` and `…/items(id)/ValidateUpdateListItem` (even with `bNewDocumentUpdate: true`) both return `423` with code `-2147018894` ("The file … is locked for shared use by …"). This also happens when the user who clicks has the file open themselves. There is no REST way around the lock. If your process writes something else first (an audit or history row, a task), that write stays behind for a change that never happened. Read `GET …/items(id)/File/LockedByUser` before the first write: it returns the lock holder, or `{"odata.null":true}` when the file is free.
+> **Bottom line.** While someone has a document open in Word for the web (measured; desktop Word takes the same kind of shared lock, not measured here), SharePoint refuses changes to the **columns of its list item**: `PATCH …/items(id)` and `…/items(id)/ValidateUpdateListItem` (even with `bNewDocumentUpdate: true`) both return `423` with code `-2147018894` ("The file … is locked for shared use by …"). This also happens when the user who clicks has the file open themselves. There is no REST way around the lock. If your process writes something else first (an audit or history row, a task), that write stays behind for a change that never happened. Read `GET …/items(id)/File/LockedByUser` before the first write: it returns the lock holder, or `{"odata.null":true}` when the file is free.
 >
-> **Ve zkratce.** Dokud má někdo dokument otevřený ve Wordu (desktop i Word pro web), SharePoint odmítne změnu **sloupců jeho položky**: `PATCH …/items(id)` i `…/items(id)/ValidateUpdateListItem` (i s `bNewDocumentUpdate: true`) vrátí `423` s kódem `-2147018894`. Platí to i pro toho, kdo má soubor otevřený sám. Přes REST se zámek obejít nedá. Když proces předtím zapsal něco jiného (záznam do historie, úkol), zůstane po změně, která se nestala. Před prvním zápisem přečtěte `GET …/items(id)/File/LockedByUser`: vrátí držitele zámku, nebo `{"odata.null":true}`, když je soubor volný.
+> **Ve zkratce.** Dokud má někdo dokument otevřený ve Wordu pro web (naměřeno; desktopový Word bere stejný sdílený zámek, ten jsme neměřili), SharePoint odmítne změnu **sloupců jeho položky**: `PATCH …/items(id)` i `…/items(id)/ValidateUpdateListItem` (i s `bNewDocumentUpdate: true`) vrátí `423` s kódem `-2147018894`. Platí to i pro toho, kdo má soubor otevřený sám. Přes REST se zámek obejít nedá. Když proces předtím zapsal něco jiného (záznam do historie, úkol), zůstane po změně, která se nestala. Před prvním zápisem přečtěte `GET …/items(id)/File/LockedByUser`: vrátí držitele zámku, nebo `{"odata.null":true}`, když je soubor volný.
 
 ## Symptom
 
