@@ -1,6 +1,6 @@
 ---
 title: "HitHighlightedSummary is an excerpt – a missing word is not proof of absence"
-summary: Search drops text between highlighted terms (<ddd/>), so a relevance filter over the summary discards the right document; verify the word with a Path-scoped count query, and send summarylength=1000 to get up to 1,000 characters per hit instead of about 175 – but a summary without <c0> tags is just the start of the document, so cap what filters read from it
+summary: Search drops text between highlighted terms (<ddd/>), so a relevance filter over the summary discards the right document; verify the word with a Path-scoped count query, and send summarylength=1000 to get up to 1,000 characters per hit instead of about 175 – but longer summaries (start-of-document and highlighted alike) let filters find topic words in unrelated places, so cap what filters read from them
 tags: [search, kql, rag, relevance]
 applies-to: SharePoint Online Search REST
 last-reviewed: 2026-12-09
@@ -8,9 +8,9 @@ last-reviewed: 2026-12-09
 
 # HitHighlightedSummary is an excerpt – a missing word is not proof of absence
 
-> **Bottom line.** `HitHighlightedSummary` keeps the highlighted terms and drops text between them (`<ddd/>`). A client-side filter that requires every question word in title + summary will throw away the right document. When the summary is elided, treat a missing word as "unknown" and check it with a count query on that one document: `(<word>*) AND Path:"<document url>"`. Send `summarylength=1000` with the query: the summary grows from about 175 to up to 1,000 characters for free – but a summary with no highlight tag is the start of the document, and filters must not read more of it than they were tuned on.
+> **Bottom line.** `HitHighlightedSummary` keeps the highlighted terms and drops text between them (`<ddd/>`). A client-side filter that requires every question word in title + summary will throw away the right document. When the summary is elided, treat a missing word as "unknown" and check it with a count query on that one document: `(<word>*) AND Path:"<document url>"`. Send `summarylength=1000` with the query: the summary grows from about 175 to up to 1,000 characters for free – but relevance filters must not read more of any summary than they were tuned on (a summary with no highlight tag is just the start of the document, and a long highlighted one collects topic words from unrelated places).
 >
-> **Ve zkratce.** Úryvek z hledání vynechává text mezi zvýrazněnými slovy. Filtr, který chce všechna slova otázky v názvu a úryvku, zahodí správný dokument. U zkráceného úryvku je chybějící slovo „nevím“ – ověř ho dotazem na ten jeden dokument. K dotazu posílej `summarylength=1000`: úryvek naroste ze zhruba 175 až na 1 000 znaků bez požadavku navíc. Úryvek bez zvýraznění je ale jen začátek dokumentu – filtr z něj smí číst jen tolik, na kolik je seřízený.
+> **Ve zkratce.** Úryvek z hledání vynechává text mezi zvýrazněnými slovy. Filtr, který chce všechna slova otázky v názvu a úryvku, zahodí správný dokument. U zkráceného úryvku je chybějící slovo „nevím“ – ověř ho dotazem na ten jeden dokument. K dotazu posílej `summarylength=1000`: úryvek naroste ze zhruba 175 až na 1 000 znaků bez požadavku navíc. Filtr ale smí z úryvku číst jen tolik, na kolik je seřízený – úryvek bez zvýraznění je jen začátek dokumentu a dlouhý zvýrazněný sbírá slova tématu z nesouvisejících míst.
 
 ## Symptom
 
@@ -63,10 +63,17 @@ prompt's source text; the answer lost the actual price list in 4 of 7 runs. Acro
 in the prompt in 7 of 7 runs with the parameter and 0 of 4 without it; on one build with only the parameter
 removed, 2 of 2 against 0 of 2.
 
+The same applies to **highlighted** summaries. With `summarylength=1000`, Search also joins more highlighted
+fragments: a sales cheat sheet came back with 363 characters instead of about 175, with "services" highlighted
+in two fragments and "service" in a third. The filter found the topic words in unrelated places and let the
+document through. Capping only start-of-document summaries did not fix it; on the same build, removing the
+parameter did (2 of 2 runs correct against 0 of 1 with it).
+
 - Keep the excerpt type with the hit: no `<cN>` tag = start of document.
 - Let relevance filters read only the length they were tuned on (a named constant, e.g. 180 characters) from
-  start-of-document summaries; read highlighted summaries in full. Re-rankers and the prompt can still get the
-  whole text.
+  every summary the long-summary request returns – highlighted or not. Re-rankers and the prompt can still
+  get the whole text.
+- When code copies a hit into a new object, carry these flags along, or the filter reads the full text again.
 - When the same document comes from several queries, keep the highlighted summary rather than the start of the
   document.
 - Changing what a filter reads is a change to the filter: test it at the filter level.
