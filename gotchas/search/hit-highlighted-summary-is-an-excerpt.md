@@ -69,10 +69,11 @@ in two fragments and "service" in a third. The filter found the topic words in u
 document through. Capping only start-of-document summaries did not fix it; on the same build, removing the
 parameter did (2 of 2 runs correct against 0 of 1 with it).
 
-- Keep the excerpt type with the hit: no `<cN>` tag = start of document.
-- Let relevance filters read only the length they were tuned on (a named constant, e.g. 180 characters) from
+- The cause is the length of what the filter reads, not the type of summary. Use one rule in one place: let
+  relevance filters read only the length they were tuned on (a named constant, e.g. 180 characters) from
   every summary the long-summary request returns – highlighted or not. Re-rankers and the prompt can still
   get the whole text.
+- Keep the excerpt type with the hit (no `<cN>` tag = start of document) for merging, not for the filter.
 - When code copies a hit into a new object, carry these flags along, or the filter reads the full text again.
 - When the same document comes from several queries, keep the highlighted summary rather than the start of the
   document.
