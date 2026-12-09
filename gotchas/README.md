@@ -102,6 +102,8 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Library ItemCount is not the number of files the user sees](rest-api/library-itemcount-is-not-what-the-user-sees.md) | ItemCount counts folders and items the current user does not get back from the list; read the items with the user's token and drop FSObjType 1 for a real "documents" count |
 | [Nested `$expand=X($select=…)` is rejected](rest-api/nested-select-inside-expand-is-rejected.md) | `$expand=RoleDefinitionBindings($select=Id)` is OData v4 syntax and SharePoint REST answers 400 InvalidClientQueryException even through SPHttpClient – select expanded properties with `X/Prop` in `$select` |
 | [A Hyperlink (URL) column cannot be used in `$filter`](rest-api/url-field-cannot-be-used-in-filter.md) | `$filter=MyLink eq '…'` on a Hyperlink column returns HTTP 400 "field of type URL cannot be used in the query filter expression" (measured); for a duplicate check store a normalized copy in a single-line text column (indexable), or read with `$select` and compare in code on small lists |
+| [File open in Word blocks item updates (423)](rest-api/file-open-in-word-blocks-item-updates-with-423.md) | PATCH and ValidateUpdateListItem both fail with `423 -2147018894` while Word holds the file; `File/LockedByUser` tells you who, before anything is written |
+| [Retention blocks deleting a non-empty folder](rest-api/retention-policy-blocks-deleting-a-non-empty-folder.md) | `folder/recycle()` returns `500 -2130575223` on sites under a Purview retention policy; recycle files one by one, then empty folders bottom-up |
 
 ### lists/
 
