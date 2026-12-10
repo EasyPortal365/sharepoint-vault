@@ -73,11 +73,12 @@ Capping only what the filters read did not close the gap either: the price-list 
 of 4 runs. The re-ranker and the prompt (for documents that are not read in full) still got the long text, so
 the pipeline was no longer the one that had been measured with short summaries.
 
-- The cause is the length of the text, not the type of summary, and it reaches every consumer tuned on the short
-  summary – filters, re-ranker and prompt alike. Decide once, where the hit is built: store the short summary
-  (cut to the length everything was tuned on, e.g. 180 characters – in our measurement the cut matched the
-  default summary in 142 of 142 hits, compared on the first 50 visible characters) as the field everyone reads, and the full text in a separate field only for the
-  one consumer that was built for it (an LLM judge, for example). No per-consumer flags.
+- The cause is the length of the text, not the type of summary, and it can reach every consumer tuned on the
+  short summary – filters, re-ranker and prompt alike (measured for the filters; for the others it is the
+  reason not to leave them on a text they were never tested with). Decide once, where the hit is built: store
+  the short summary (cut to the length everything was tuned on, e.g. 180 characters – in our measurement the
+  cut matched the default summary in 142 of 142 hits, compared on the first 50 visible characters) as the
+  field everyone reads, and the full text in a separate field only for the one consumer that was built for it (an LLM judge, for example). No per-consumer flags.
 - Keep the excerpt type with the hit (no `<cN>` tag = start of document) for merging, not for the filter.
 - When the same document comes from several queries, keep the highlighted summary rather than the start of the
   document.
