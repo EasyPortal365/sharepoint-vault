@@ -69,14 +69,14 @@ in two fragments and "service" in a third. The filter found the topic words in u
 document through. Capping only start-of-document summaries did not fix it; on the same build, removing the
 parameter did (2 of 2 runs correct against 0 of 1 with it).
 
-Capping only what the filters read was not enough either. The re-ranker and the prompt (for documents that are
-not read in full) still got the long text, so ranking and source text differed from the short-summary baseline
-and the price-list question still failed in 3 of 4 runs. What fixed the class was deciding at the source.
+Capping only what the filters read did not close the gap either: the price-list question was still wrong in 3
+of 4 runs. The re-ranker and the prompt (for documents that are not read in full) still got the long text, so
+the pipeline was no longer the one that had been measured with short summaries.
 
-- The cause is the length of the text, not the type of summary, and it hits every consumer tuned on the short
+- The cause is the length of the text, not the type of summary, and it reaches every consumer tuned on the short
   summary – filters, re-ranker and prompt alike. Decide once, where the hit is built: store the short summary
-  (cut to the length everything was tuned on, e.g. 180 characters – in our measurement identical to the default
-  summary for 142 of 142 hits) as the field everyone reads, and the full text in a separate field only for the
+  (cut to the length everything was tuned on, e.g. 180 characters – in our measurement the cut matched the
+  default summary in 142 of 142 hits, compared on the first 50 visible characters) as the field everyone reads, and the full text in a separate field only for the
   one consumer that was built for it (an LLM judge, for example). No per-consumer flags.
 - Keep the excerpt type with the hit (no `<cN>` tag = start of document) for merging, not for the filter.
 - When the same document comes from several queries, keep the highlighted summary rather than the start of the
