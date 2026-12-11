@@ -37,7 +37,7 @@ You add the documented fix to the top of the `.ts` test —
 
 ## Cause
 
-- Jest extracts the docblock with `jest-docblock`, which only looks at a comment at the very start of the file.
+- Jest extracts the docblock with `jest-docblock`, whose pattern is anchored to the start of the file (`/^\s*(\/\*\*?(.|\r?\n)*?\*\/)/` in jest-docblock 29) – only a comment preceded by nothing but whitespace counts.
 - Heft compiles `src` to `lib-commonjs` and the rig's Jest config points at the compiled `*.test.js`. The head of the compiled file is:
 
   ```js
@@ -49,7 +49,7 @@ You add the documented fix to the top of the `.ts` test —
    ```
 
   The comment is no longer first, so the file has no docblock as far as Jest is concerned, and the project-wide environment (jsdom) applies.
-- jsdom does not provide `crypto.subtle` (and older jsdom has no `TextEncoder`), so anything that hashes or signs fails.
+- jsdom's `crypto` has only `getRandomValues` – no `crypto.subtle` (checked in jsdom 20.0.3, the version the SPFx 1.22 rig brings with Jest 29.5) – so anything that hashes or signs fails. `TextEncoder` is missing too (see the related article).
 
 ## Fix
 
@@ -65,7 +65,7 @@ if (!g.crypto || !g.crypto.subtle) Object.defineProperty(globalThis, 'crypto', {
 if (!g.TextEncoder) g.TextEncoder = nodeUtil.TextEncoder;
 ```
 
-- `Object.defineProperty` rather than plain assignment: in jsdom `crypto` may already exist (with `getRandomValues` only) as a getter.
+- `Object.defineProperty` rather than plain assignment: in jsdom `crypto` already exists (with `getRandomValues` only), so define the property instead of relying on assignment to replace it.
 - If the module under test touches the API at **import** time, move these lines into a separate module imported first, or into the project's `setupFiles` (see the related article on `TextEncoder`).
 - If many suites need a different environment, set `testEnvironment` per project in the Jest config instead of per file.
 
