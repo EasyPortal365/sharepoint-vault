@@ -4,7 +4,7 @@ short-title: HEAD on a denied file answers 200
 summary: In the browser, `fetch(fileUrl, {method:'HEAD'})` on a SharePoint document the user has no access to ends with HTTP 200, because fetch follows the redirect to `_layouts/15/AccessDenied.aspx`; check `response.url` / `redirected`, or ask REST `GetFileByServerRelativePath`, which answers 404 for the same file
 tags: [permissions, rest-api, fetch, access-check, documents]
 applies-to: SharePoint Online – any client-side check "can this user open this document?" done with fetch from a SharePoint page
-last-reviewed: 2026-12-05
+last-reviewed: 2026-12-13
 ---
 
 # A HEAD on a file you cannot read answers 200 – fetch follows the redirect to AccessDenied.aspx
@@ -12,6 +12,8 @@ last-reviewed: 2026-12-05
 > **Bottom line.** `fetch(url, {method: 'HEAD'})` on a document the signed-in user cannot read does not fail. SharePoint redirects to `/_layouts/15/AccessDenied.aspx`, fetch follows the redirect by default, and the final response is **200**. A check that looks only at `response.ok` reports every file as readable. Look at `response.url` (or `response.redirected`), or ask REST `GetFileByServerRelativePath(decodedurl=…)`, which answered **404** for the same denied file.
 >
 > **Ve zkratce.** `fetch(url, {method: 'HEAD'})` na dokument, který přihlášený uživatel nesmí číst, neselže. SharePoint přesměruje na `/_layouts/15/AccessDenied.aspx`, fetch přesměrování ve výchozím stavu následuje a výsledná odpověď je **200**. Kontrola jen přes `response.ok` tak prohlásí každý soubor za čitelný. Dívej se na `response.url` (nebo `response.redirected`), nebo se zeptej REST `GetFileByServerRelativePath(decodedurl=…)`, který na stejný soubor vrátil **404**.
+
+> **The same applies to GET.** Reading the *content* of a denied file (`fetch(fileUrl)` to extract text for search, AI grounding or a preview) also ends with 200 and the HTML of the AccessDenied page. A text extractor happily reads that page as the document body. Treat `response.redirected` with a final path of `/_layouts/15/AccessDenied.aspx` as 403 before you parse anything. A deleted file, by contrast, answers a real 404.
 
 ## Symptom
 
