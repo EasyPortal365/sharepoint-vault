@@ -69,5 +69,5 @@ Don't guess which difference matters. In the browser, wrap `window.fetch` for on
 
 ## Related
 
-- Microsoft Learn: *Use the Microsoft Search API to search Outlook calendar events* (sample response shows `"dateTime": "...Z", "timeZone": "UTC"`).
-- `/me/calendarView` limits a single request to 1825 days. Read long periods in chunks.
+- [Use the Microsoft Search API to search Outlook calendar events](https://learn.microsoft.com/en-us/graph/search-concept-events) – the sample response shows `"dateTime": "2020-06-16T03:30:00Z", "timeZone": "UTC"` and no `webLink`.
+- `/me/calendarView` rejects a range longer than 1825 days in one request (observed error: "Maximum number of days: 1825"). Read long periods in chunks of a year or less.
