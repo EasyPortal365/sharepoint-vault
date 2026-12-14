@@ -2,7 +2,7 @@
 
 Every single thing in the vault, on one page. Section names link to folder READMEs; leaves link straight to the content.
 
-*Last updated: 2026-12-13*
+*Last updated: 2026-12-14*
 
 - 🧰 **[scripts/](scripts/)** — PowerShell scripts with comment-based help, read-only unless stated
   - [Terminal animations](scripts/media/) — the writing scripts as an animated PowerShell console; plain SVG, no JavaScript, respects `prefers-reduced-motion`
@@ -363,6 +363,7 @@ Every single thing in the vault, on one page. Section names link to folder READM
     - [Audit query results: stream pages, don't cap](gotchas/graph/purview-audit-records-stream-dont-cap.md) — A memory cap of 20,000 records per day looked like an edge case and truncated every day of a large tenant (165–350k records a day). Page through `/records`, write parts as you go, write the day header last and read period summaries instead of raw days
     - [SPFx send-as another mailbox](gotchas/graph/spfx-send-as-another-mailbox.md) — `/me/sendMail` with `from` needs Mail.Send.Shared + Exchange Send As; the copy lands in the signed-in user's Sent Items
     - [Duplicate driveItem hits eat the search size](gotchas/graph/search-driveitem-duplicate-hits-eat-size.md) — `/search/query` can return one file as several hits; dedupe before trimming to `size` and request a reserve
+    - [Search events are UTC with Z and no webLink](gotchas/graph/search-event-start-is-utc-with-z-no-weblink.md) — `/search/query` event `start.dateTime` ends in `Z`, all-day events are local midnight with `Z`, and there is no `webLink` – merging with `calendarView` by link or raw time doubles every meeting
   - **azure-functions/**
     - [Windows zip deploy breaks the running app](gotchas/azure-functions/windows-zip-deploy-breaks-running-app.md) — Live `wwwroot` file locks → whole app 503; re-run the deploy, prevent with `WEBSITE_RUN_FROM_PACKAGE=1`
     - [Verifying CORS by header presence passes every origin](gotchas/azure-functions/verifying-cors-by-header-presence-passes-every-origin.md) — The header comes back for every origin (servers answer with a fallback, not an omission), so presence proves nothing; compare it to the `Origin` you sent, keep at least one case that expects *allowed*, and point the probe at a nonexistent route to prove it can fail
