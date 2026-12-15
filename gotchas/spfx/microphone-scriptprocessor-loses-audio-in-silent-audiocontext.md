@@ -1,15 +1,15 @@
 ---
 title: A microphone read through ScriptProcessor loses a third of the audio after about 30 seconds in Chrome
 short-title: ScriptProcessor microphone loses audio in a silent AudioContext
-summary: An SPFx voice feature that reads the microphone as `MediaStreamSource → ScriptProcessor → destination` produces silent output. After about 30 seconds Chrome moves that silent AudioContext to a timer-driven fallback sink whose clock runs at roughly 0.65× real time. The microphone still delivers 1.0×, so about a third of the samples are dropped. Long sentences survive, but a short "yes" falls under the minimum utterance length and is discarded as a click. Read the track with `MediaStreamTrackProcessor` in Chromium and keep Web Audio only as a fallback.
+summary: An SPFx voice feature that reads the microphone as `MediaStreamSource → ScriptProcessor → destination` produces silent output. Measured in Chrome on Windows, after about 30 seconds that silent AudioContext's clock runs at roughly 0.65× real time. The microphone still delivers 1.0×, so about a third of the samples are dropped. Long sentences survive, but a short "yes" falls under the minimum utterance length and is discarded as a click. Read the track with `MediaStreamTrackProcessor` in Chromium and keep Web Audio only as a fallback.
 tags: [spfx, teams, audio, web-audio, microphone, speech]
-applies-to: SPFx web parts and Teams tabs in Chromium (Edge, Chrome, WebView2) that capture microphone audio for speech recognition
+applies-to: SPFx web parts that capture microphone audio for speech recognition; measured in Chrome on Windows (other Chromium hosts such as Edge and Teams not measured separately)
 last-reviewed: 2026-12-15
 ---
 
 # A microphone read through ScriptProcessor loses a third of the audio after about 30 seconds
 
-> **Bottom line.** If you capture the microphone with `AudioContext` + `createMediaStreamSource` + `ScriptProcessorNode` connected to `destination`, the context outputs silence. After about 30 seconds Chrome switches a silent context to a fallback sink driven by a timer. That clock runs at about 0.65× real time. The microphone keeps delivering samples at full speed, so the input FIFO overflows and about a third of the audio is lost. Read the track with `MediaStreamTrackProcessor` (Chromium on the main thread), which delivers at the microphone's pace, and keep Web Audio only as a fallback.
+> **Bottom line.** If you capture the microphone with `AudioContext` + `createMediaStreamSource` + `ScriptProcessorNode` connected to `destination`, the context outputs silence. In our measurements in Chrome, after about 30 seconds the clock of such a silent context runs at about 0.65× real time. The microphone keeps delivering samples at full speed, so the input FIFO overflows and about a third of the audio is lost. Read the track with `MediaStreamTrackProcessor` (Chromium on the main thread), which delivers at the microphone's pace, and keep Web Audio only as a fallback.
 >
 > **Ve zkratce.** Mikrofon čtený přes `ScriptProcessor` v `AudioContextu` s tichým výstupem po ~30 s ztrácí třetinu zvuku. Chrome tichý kontext přepne na náhradní výstup s časovačem a jeho hodiny jdou ~0,65× reálného času. Krátké „ano“ pak klesne pod minimum věty a detektor ho zahodí. Čti stopu přes `MediaStreamTrackProcessor`, Web Audio nech jen jako zálohu.
 
@@ -19,7 +19,7 @@ A voice assistant in a web part understands full sentences, but a short "yes" or
 
 ## Cause
 
-The capture graph never produces audible output: the ScriptProcessor writes zeros to `destination`. Chrome treats such a context as idle. After roughly 30 seconds it swaps the real audio sink for a fallback sink that runs on a timer. `context.currentTime` and the `onaudioprocess` rate then drop to about 0.65× wall-clock time. The `MediaStreamAudioSourceNode` is fed in real time, so the surplus is dropped. A 240 ms word arrives as 140–160 ms of audio. A voice-activity detector with a 180 ms minimum utterance then rejects it.
+The capture graph never produces audible output: the ScriptProcessor writes zeros to `destination`. What we measured: after roughly 30 seconds of silent output, `context.currentTime` and the `onaudioprocess` rate drop to about 0.65× wall-clock time. Our reading (not confirmed against Chromium source) is that Chrome moves a silent context to a power-saving, timer-driven output. The `MediaStreamAudioSourceNode` is still fed in real time, so the surplus is dropped. A 240 ms word arrives as 140–160 ms of audio. A voice-activity detector with a 180 ms minimum utterance then rejects it.
 
 Measured on a real laptop microphone over 40 seconds (samples delivered per second of wall-clock time):
 
@@ -46,7 +46,7 @@ if (Proc && track) {
     }
   })();
 } else {
-  // fallback: AudioContext + ScriptProcessor / AudioWorklet (Firefox, Safari)
+  // fallback for browsers without MediaStreamTrackProcessor on window: AudioContext + ScriptProcessor / AudioWorklet
 }
 ```
 
