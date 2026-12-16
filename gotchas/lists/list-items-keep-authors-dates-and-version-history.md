@@ -1,10 +1,10 @@
 ---
 title: Migrating list items with original authors, dates — and their version history
 short-title: List items with authors, dates and history
-summary: Copy and Move does not do lists, but REST does the job item by item — `AddValidateUpdateItemUsingPath` takes Author, Editor, Created and Modified at creation (one call, one version), version history can be replayed with `ValidateUpdateListItem(bNewDocumentUpdate:false)`, approval goes in the same call, attachments add a version, two field formats are dropped without any error, and a user who may only add items cannot set the four fields – SharePoint silently keeps the real author and time
+summary: Copy and Move does not do lists, but REST does the job item by item — `AddValidateUpdateItemUsingPath` takes Author, Editor, Created and Modified at creation (one call, one version), version history can be replayed with `ValidateUpdateListItem(bNewDocumentUpdate:false)`, approval goes in the same call, attachments add a version, two field formats are dropped without any error, a user who may only add items cannot set the four fields – SharePoint silently keeps the real author and time – while a site owner without site collection admin rights can (measured on 36,000 items)
 tags: [lists, migration, rest-api, metadata, authorship, versioning, content-approval]
 applies-to: SharePoint Online
-last-reviewed: 2026-11-12
+last-reviewed: 2026-12-16
 ---
 
 # Migrating list items with original authors, dates — and their version history
@@ -43,6 +43,15 @@ Read back: `AuthorId`, `EditorId`, `Created`, `Modified` all as sent, `OData__UI
 The measurements above ran as a site owner. On 2026-11-12 the same call was sent by a user whose only right on the list was a custom add-only level (*Add Items* + *View Items*, item-level read and edit limited to their own items), with a foreign `Author` and `Editor` and an old `Created`. The response was HTTP 200 with `HasException: false` on every field — and the item read back with **the caller** as `Author` and `Editor`, `Created` = the time of the call, version `1.0`. SharePoint silently replaced the values instead of rejecting them.
 
 So in an add-only list the server's `Author` and `Created` do show who wrote the row and when, even if the client tries to send something else. Two limits: Contribute and Edit levels were not measured here, and anyone with Full Control can backdate a row exactly as shown above.
+
+### A site owner is enough – no site collection admin needed
+
+Measured on 2026-12-16 in a real migration of about 36,000 items into a dozen lists. The account was a member of the site's Owners group, and `/_api/web/currentuser` returned `IsSiteAdmin: false`. Items were created with a plain `POST …/items` and then got all four fields from `items(id)/ValidateUpdateListItem` with `bNewDocumentUpdate: true`. Read back, `Created` and `Author` held, with dates going back fourteen years. You do not have to ask for site collection admin rights for a backdated migration: Full Control on the web is enough.
+
+Two things to plan for at that volume:
+
+- **A rare HTTP 500 on the update call.** It happened once in about 1,100 items of one list. The item already existed, so only the backdating was missing. Record such items and send the four fields again later. Do not create the item again.
+- **Prove that it held on the first item, not on every response.** Read the first item back. If `Created` is today, stop backdating for the whole run and keep the original author and date in a text field. A failure looks like success: HTTP 200 with no `HasException` (see the add-only case above).
 
 Creating a bare item first and then sending the four fields with `ValidateUpdateListItem` also works with `bNewDocumentUpdate: true`. With `false` you get a version 2.0, and version 1.0 keeps **the caller and today's time** in the history. Creating with all four at once avoids both.
 
