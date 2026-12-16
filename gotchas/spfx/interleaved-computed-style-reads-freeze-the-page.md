@@ -1,7 +1,7 @@
 ---
 title: "Reading computed style between writes to <html> freezes a SharePoint page for seconds"
 short-title: Read, then write – computed-style reads between writes cost seconds on a SharePoint page
-summary: Copying theme tokens to document.documentElement with a read-write loop forces a full style recalculation per token; on a modern page (~200 style tags, ~9 000 rules) each one costs ~20 ms, so 50 tokens × a few effect runs = 2–3 s of frozen start-up
+summary: Copying theme tokens to document.documentElement with a read-write loop forces a full style recalculation per token; on the measured modern page (199 style tags, ~9 100 rules) each one cost ~20 ms, so 51 tokens × 3 effect runs = 2.4–2.9 s of frozen start-up
 tags: [spfx, performance, css, react, theming]
 applies-to: SharePoint Online (SPFx web parts and extensions on modern pages)
 last-reviewed: 2026-12-16
@@ -41,9 +41,9 @@ for (const k of TOKENS) {
 
 `getComputedStyle` returns a *live* declaration. The expensive part is reading a property from it:
 if style is dirty, the browser recalculates first. A write to `<html>` makes style dirty for every
-element on the page, so every iteration pays a full recalculation. A modern SharePoint page
-carries ~200 `<style>` elements and ~9 000 rules, which put one recalculation at ~20 ms. Measured:
-153 reads during one start-up = 2.4–2.9 s, on two different tenants.
+element on the page, so every iteration pays a full recalculation. The modern page we measured
+carried 199 `<style>` elements and ~9 100 rules, which put one recalculation at ~20 ms. Measured:
+51 tokens × 3 effect runs = 153 reads during one start-up = 2.4–2.9 s, on two different tenants.
 
 ## Fix
 
@@ -75,8 +75,8 @@ window.getComputedStyle = (...a) => new Proxy(gcs.apply(window, a), { get(t, p) 
 Object.entries(window.__agg).sort((a, b) => b[1].ms - a[1].ms).slice(0, 5);
 ```
 
-3. Some tenants return nothing from the buffered LoAF observer; `longtask` plus the probe above is
-   enough to locate the loop.
+3. On one of the two tenants the buffered LoAF observer returned a single entry (cause not
+   investigated); `longtask` plus the probe above was enough to locate the loop there.
 
 ## Related
 
