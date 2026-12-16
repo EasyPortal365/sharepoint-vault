@@ -1,9 +1,9 @@
 ---
 title: Read all items from a large list — paging done right
-summary: "Any list past a few thousand items: `$top` caps at 5,000, `$skip` is ignored — follow `odata.nextLink`. Plus the error branch: `break` returns a partial list that looks complete"
+summary: "Any list past a few thousand items: `$top` caps at 5,000, `$skip` is ignored — follow `odata.nextLink`. Plus the error branch (`break` returns a partial list that looks complete) and the fast way: parallel ID windows, 5 s → 1.3 s on 7,000 items"
 tags: [rest-api, lists, paging, error-handling]
 applies-to: SharePoint Online, SharePoint Server
-last-reviewed: 2026-08-31
+last-reviewed: 2026-12-16
 ---
 
 # Read all items from a large list — paging done right
@@ -105,3 +105,48 @@ the hole the strict version was written to close.
 Wherever this read sits behind a cache, only **successful** results may be stored. Cache a failed
 read and a transient 403 becomes "this group is empty" for the whole TTL — including after the
 permission is fixed, which sends people hunting for a SharePoint bug that is no longer there.
+
+## Faster: read ID windows in parallel instead of following nextLink
+
+`nextLink` pages arrive **one after another**. On a real tenant (7,176 items, 34 columns, 10.7 MB)
+15 sequential pages of 500 took 4.6–5.3 s; the same rows read as ID windows in parallel took
+1.2–1.3 s (alternating A/B, three runs each). `Id` is always indexed, so a range filter stays under
+the view threshold no matter how big the list is, and you need no `$orderby` on the server – sort
+in the browser.
+
+```ts
+const WINDOW = 1000;      // one page per window
+const PARALLEL = 6;       // a batch, not an unbounded fan-out
+
+async function readAllInIdWindows<T>(itemsUrl: string, select: string): Promise<T[]> {
+  // itemsUrl = `${webUrl}/_api/web/GetList(@u)/items?@u='${listUrl}'`
+  const win = (from: number, to: number): Promise<T[]> =>
+    getAllItemsFrom<T>(`${itemsUrl}&$select=${select}` +
+      `&$filter=${encodeURIComponent(`Id gt ${from} and Id le ${to}`)}&$orderby=Id asc&$top=${WINDOW}`);
+  // first window and the highest Id together: a small list costs two requests
+  const [first, last] = await Promise.all([
+    win(0, WINDOW),
+    getJson<{ value: { Id: number }[] }>(`${itemsUrl}&$select=Id&$orderby=Id desc&$top=1`)
+  ]);
+  const maxId = last.value.length ? last.value[0].Id : 0;
+  const out = first.slice();
+  const wins: [number, number][] = [];
+  for (let a = WINDOW; a < maxId; a += WINDOW) wins.push([a, Math.min(a + WINDOW, maxId)]);
+  for (let i = 0; i < wins.length; i += PARALLEL) {
+    const parts = await Promise.all(wins.slice(i, i + PARALLEL).map(w => win(w[0], w[1])));
+    parts.forEach(p => out.push(...p));   // any failed window rejects the whole read – strict
+  }
+  return out;
+}
+```
+
+`getAllItemsFrom` is the strict `nextLink` loop above (a window rarely needs a second page, but
+follow it anyway); `getJson` is a plain GET that throws on `!res.ok`.
+
+- Deleted items leave gaps in `Id`; empty windows are cheap and the result is still complete.
+- Items created while you read may be missed – the same as with any snapshot read.
+- **Check your paging helper for a page cap.** A common "safety" cap of 20 pages turns
+  `$top=500` into a silent limit of 10,000 items – nobody notices until a customer imports more.
+- `$orderby` on a non-indexed column fails above 5,000 items. SharePoint Online sometimes adds
+  an index by itself after the first throttled queries (`Modified` was auto-indexed on one list
+  and not on its neighbour), which is why the same code "sometimes works".
