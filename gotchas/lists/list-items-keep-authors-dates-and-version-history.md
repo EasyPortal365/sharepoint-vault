@@ -1,7 +1,7 @@
 ---
 title: Migrating list items with original authors, dates — and their version history
 short-title: List items with authors, dates and history
-summary: Copy and Move does not do lists, but REST does the job item by item — `AddValidateUpdateItemUsingPath` takes Author, Editor, Created and Modified at creation (one call, one version), version history can be replayed with `ValidateUpdateListItem(bNewDocumentUpdate:false)`, approval goes in the same call, attachments add a version, two field formats are dropped without any error, a user who may only add items cannot set the four fields – SharePoint silently keeps the real author and time – while a site owner without site collection admin rights can (measured on 36,000 items)
+summary: Copy and Move does not do lists, but REST does the job item by item — `AddValidateUpdateItemUsingPath` takes Author, Editor, Created and Modified at creation (one call, one version), version history can be replayed with `ValidateUpdateListItem(bNewDocumentUpdate:false)`, approval goes in the same call, attachments add a version, two field formats are dropped without any error, a user who may only add items cannot set the four fields – SharePoint silently keeps the real author and time – while a site owner without site collection admin rights can (measured on about 35,000 items)
 tags: [lists, migration, rest-api, metadata, authorship, versioning, content-approval]
 applies-to: SharePoint Online
 last-reviewed: 2026-12-16
@@ -46,7 +46,7 @@ So in an add-only list the server's `Author` and `Created` do show who wrote the
 
 ### A site owner is enough – no site collection admin needed
 
-Measured on 2026-12-16 in a real migration of about 36,000 items into a dozen lists. The account was a member of the site's Owners group, and `/_api/web/currentuser` returned `IsSiteAdmin: false`. Items were created with a plain `POST …/items` and then got all four fields from `items(id)/ValidateUpdateListItem` with `bNewDocumentUpdate: true`. Read back, `Created` and `Author` held, with dates going back fourteen years. You do not have to ask for site collection admin rights for a backdated migration: Full Control on the web is enough.
+Measured on 2026-12-16 in a real migration of about 35,000 items into a dozen lists. The account was a site owner (Full Control on the web), and `/_api/web/currentuser` returned `IsSiteAdmin: false`. Items were created with a plain `POST …/items` and then got all four fields from `items(id)/ValidateUpdateListItem` with `bNewDocumentUpdate: true`. Read back, `Created` and `Author` held, with dates going back fourteen years. You do not have to ask for site collection admin rights for a backdated migration: Full Control on the web is enough.
 
 Two things to plan for at that volume:
 
