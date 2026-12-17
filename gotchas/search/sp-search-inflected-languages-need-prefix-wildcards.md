@@ -4,7 +4,7 @@ short-title: Inflected-language queries hit 0 — use `stem*`, and zero hits is 
 summary: KQL is implicit AND and matches exact word forms, so Czech inflected forms miss; add a `stem*` variant in code, relax before giving up, and never serve a date-sorted inventory as sources for a specific question
 tags: [search, kql, rag, ai, language]
 applies-to: SharePoint Online Search REST (/_api/search/query)
-last-reviewed: 2026-12-08
+last-reviewed: 2026-12-17
 ---
 
 # SharePoint Search finds nothing for a question in an inflected language — add prefix-wildcard stems
@@ -87,6 +87,13 @@ returns phrases and full inflected words anyway.
   tenant. Do not tie it to the step at which the main search succeeded: the stem AND query can "succeed" across the
   tenant with unrelated hits (here: three app sites), and the scoped OR query is then never sent. If the scoped
   hits make the answer exclusive ("answer only from these places"), base that only on strict hits.
+- **Property queries need the stem too, not only the full-text query.** A lookup of a library or site by the name a
+  user typed (`Title:<word>* contentclass:STS_List_DocumentLibrary`, `SiteTitle:<word>*`) misses an inflected name
+  exactly like a keyword query does. Measured on SharePoint Online on 2026-12-17: `Title:Firemních*` returned 0
+  libraries, `Title:Firem*` found the library "Firemní dokumenty"; `SiteTitle:Portálu*` returned 0, `SiteTitle:Portál*` 8.
+  Apply the same stem rule to every KQL clause built from user words, search `Title` and `SiteTitle` with `OR`, and
+  pick the exact match on the client. The name a user gives may also be a site, not a library – compare it with the
+  site titles of the libraries you found before you report "no such place".
 - Evaluate on real user conversations, not on demo content. On demo data, titles tend to match the test questions
   word for word, and neither failure shows up.
 
