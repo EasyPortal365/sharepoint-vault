@@ -429,6 +429,7 @@ The standard server-side companion of an SPFx solution — and its own set of tr
 | [`--query "length([?…])"` from PowerShell kills `az.cmd`](powershell/az-cmd-parentheses-in-query-break-cmd.md) | On Windows `az` is a batch file; a JMESPath query with `(` `)` and no spaces reaches cmd unquoted and breaks its IF block – return plain names and count in PowerShell |
 | [File names in a generated `@" "@` here-string run as code](powershell/generated-script-data-injection.md) | Data that tenant users can name (file paths, titles) breaks every textual PowerShell literal – expandable here-strings run `$(…)`, `;` splits CSV rows, `'@` ends a literal here-string; embed data as base64 JSON instead |
 | [`'Get-DlpCompliancePolicy' is not recognized` after a successful connect](powershell/exchange-cmdlet-not-recognized-is-missing-role.md) | ExchangeOnlineManagement loads only the cmdlets your roles (and licences) allow; a missing one is a CommandNotFoundException that -ErrorAction can't silence and that skips the rest of the try block – check with Get-Command first |
+| [PS 7: `New-SelfSignedCertificate` result has no private key](powershell/ps7-new-selfsignedcertificate-compat-no-private-key.md) | When PowerShell 7 loads the PKI module through Windows PowerShell compatibility, the returned certificate is a copy without the private key – `GetRSAPrivateKey()` returns `$null`; re-read the certificate from the store by thumbprint before checking or using the key |
 
 ### security/
 
