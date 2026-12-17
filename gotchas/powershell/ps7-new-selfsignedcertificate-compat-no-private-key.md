@@ -3,7 +3,7 @@ title: In PowerShell 7, New-SelfSignedCertificate can return a certificate witho
 short-title: "PS 7: `New-SelfSignedCertificate` result has no private key"
 summary: "When PowerShell 7 loads the PKI module through Windows PowerShell compatibility, the returned certificate is a copy without the private key – `GetRSAPrivateKey()` returns `$null`; re-read the certificate from the store by thumbprint before checking or using the key"
 tags: [powershell, certificates, app-only, pnp-powershell]
-applies-to: PowerShell 7 on Windows when the PKI module is not loaded natively (e.g. Windows Server 2019); Windows PowerShell 5.1 is not affected
+applies-to: PowerShell 7 on Windows when the PKI module is loaded through Windows PowerShell compatibility (implicitly or with -UseWindowsPowerShell); Windows PowerShell 5.1 is not affected
 last-reviewed: 2026-12-17
 ---
 
@@ -33,7 +33,7 @@ The same script in Windows PowerShell 5.1, or in PowerShell 7 on a machine where
 
 ## Cause
 
-PowerShell 7 loads a Windows module either natively or – when the module is not marked compatible with PowerShell Core on that OS version – through an implicit Windows PowerShell session. In that case the cmdlet runs in `powershell.exe` and its output is serialized back. `X509Certificate2` is rehydrated from its raw bytes, which carry the public certificate only, not the handle to the private key in the key store. `GetRSAPrivateKey()` on the returned object returns `$null`.
+PowerShell 7 loads a Windows module either natively or – when the module is not marked compatible with PowerShell Core on that OS version – through an implicit Windows PowerShell session. In that case the cmdlet runs in `powershell.exe` and its output is serialized back. `X509Certificate2` is rehydrated from its raw bytes, which carry the public certificate only, not the handle to the private key in the key store. On the returned object `HasPrivateKey` is `$false` and `GetRSAPrivateKey()` returns `$null`. The compatibility feature documents this in general terms: it "operates on serialized cmdlet parameters and return values, not on live objects" ([about_Windows_PowerShell_Compatibility](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_windows_powershell_compatibility)).
 
 A typical check then falls through:
 
@@ -82,6 +82,7 @@ Export the public part with `$cert.Export('Cert')` and `[IO.File]::WriteAllBytes
 
 ## Notes
 
-- Which machines take the compatibility path depends on the PKI module manifest shipped with the OS: `Get-Module PKI -ListAvailable | Select-Object Version, CompatiblePSEditions`. Without `Core` in the list, PowerShell 7 loads it through compatibility.
+- Which machines take the compatibility path depends on the PKI module manifest shipped with the OS: `Get-Module PKI -ListAvailable -SkipEditionCheck | Select-Object Version, CompatiblePSEditions`. Without `Core` in the list, PowerShell 7 loads it through compatibility. Use `-SkipEditionCheck` – without it PowerShell 7 does not list system modules that lack `Core` at all.
+- A quick guard in your own script: `if (-not $cert.HasPrivateKey) { ... }` on the returned object tells you that you got the copy.
 - The certificate in the store is correct – only the returned object is incomplete. Nothing needs to be recreated.
 - The general lesson: a verification that starts from "fail" and swallows exceptions turns "I could not check" into a false alarm (or, the other way round, into false reassurance). Keep three states.
