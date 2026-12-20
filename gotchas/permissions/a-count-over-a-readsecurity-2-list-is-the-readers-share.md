@@ -4,7 +4,7 @@ short-title: A count over a ReadSecurity 2 list is only the reader's share
 summary: Item-level read security filters rows silently, so a client-side count or ranking is the reader's own rows; show it only with `ReadSecurity = 1` or Manage Lists in the reader's mask, and don't also demand Override List Behaviors — the Edit role (`0x3C431AEF`) lacks it
 tags: [permissions, lists, item-level-security, effective-permissions, aggregates]
 applies-to: SharePoint Online and Server — any client-side count, sum or ranking computed from a list with item-level read security
-last-reviewed: 2026-09-24
+last-reviewed: 2026-12-20
 ---
 
 # A count over a ReadSecurity 2 list is only the reader's share — and the bit that says "sees everything" is Manage Lists alone
@@ -25,7 +25,9 @@ Per-user rows are the right way to store votes, ratings or acknowledgements: one
 
 Item-level read security filters the rows per caller, silently. The rows the server returns are exactly the rows the caller may read, and a 200 with a short list looks like a small list.
 
-Two things bypass it: **Manage Lists** (`0x800` in the low half of the permission mask) — measured: members of a modern team site hold Edit, which includes it, and read everything — and, according to its description, **Override List Behaviors** (`CancelCheckout`, `0x100`), which we have not measured.
+Two things bypass it: **Manage Lists** (`0x800` in the low half of the permission mask) — measured: members of a modern team site hold Edit **on the site**, which includes it, and read everything — and **Override List Behaviors** (`CancelCheckout`, `0x100`).
+
+**Where the role is granted matters (measured December 2026).** A group that holds Edit **only on the list** (unique list permissions, Read on the site) still sees only its own rows: its effective mask on the list contains Manage Lists, yet `/items` returns `[]` and another user's item returns 404. Adding a custom level on the list with Edit **plus** `0x100` made all rows visible immediately. So Manage Lists in the list mask is not proof of "sees everything" when it comes from a list-level grant — a reviewer or approver who must read other people's rows needs Override List Behaviors on the list.
 
 The trap when you write the check: the built-in levels do not carry these two together.
 
@@ -54,7 +56,7 @@ const seesAll = info.ReadSecurity === 1 || (Number.isFinite(low) && (low & MANAG
 
 - `seesAll === false` → don't show the count and disable sorting by it, with a short reason. An absent number is honest; a small one is not.
 - Page through to the end and admit truncation: if you stop after N pages, report "incomplete" instead of the partial sum.
-- Treat "Override List Behaviors without Manage Lists" (a custom level) as unknown until you have measured it on your tenant.
+- If the reader's role is granted on the list only, don't trust the Manage Lists bit — measure `/items` with an account of that role, or grant a level that includes Override List Behaviors (`0x100`) on the list.
 - In tests, use the real masks of the built-in levels. A fake that gives every user a full mask lets the "both bits" check pass.
 
 ## Notes
