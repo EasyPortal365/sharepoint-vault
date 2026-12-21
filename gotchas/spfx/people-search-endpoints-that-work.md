@@ -4,7 +4,7 @@ short-title: People search endpoints that work
 summary: SP Search People source + `ensureuser`; why the obvious endpoints fail
 tags: [spfx, rest-api, search, people-picker]
 applies-to: SharePoint Online (SPFx)
-last-reviewed: 2026-09-03
+last-reviewed: 2026-12-21
 ---
 
 # Building a people picker in SPFx — the endpoints that actually work
@@ -98,6 +98,21 @@ const spUserId = (await eu.json()).Id;
 - Results depend on the search index; brand-new users can take a while to appear.
 - Searching **Entra groups** is a different road: Microsoft Graph `GET /v1.0/groups?$filter=startswith(displayName,'…')` via `AadHttpClient` (needs an approved `Group.Read.All` API permission request).
 - Rendering the dropdown? Mind the [CSS transform trap](fixed-dropdowns-in-transformed-panels.md) — inside animated panels it will position itself off-screen.
+
+## Word order matters, diacritics do not (2026-12-21)
+
+Measured live on `ClientPeoplePickerSearchUser` with a user whose display name is "Firstname Lastnamé" (an accented surname):
+
+| Query | Result |
+|---|---|
+| `Firstname Lastnamé`, `Firstname Lastname` | found |
+| `Lastnamé`, `Lastname` | found |
+| `Lastnamé Firstname`, `Lastname Firstname` | **empty** |
+
+- The endpoint is **accent-insensitive**: typing without diacritics finds the accented name. Do not strip or fold accents yourself.
+- It is **order-sensitive** for multi-word queries: it matches the words as a prefix of the display name in that order. Users in surname-first cultures (Czech, Hungarian, many HR systems) type "Lastname Firstname" and get *nothing*, with no hint why.
+- **Fix in the client:** when a query with two or more words returns no result, run it once more with the words reversed and merge the two result lists (dedupe by `Key`). Only fall back when the first answer is empty, so the common case stays one request. Guard against a stale response if the user kept typing.
+- Label the field neutrally ("Search by first name or surname") instead of "First and last name", which suggests an order the endpoint then punishes.
 
 ## Adding the picked group to a SharePoint group — and checking membership afterwards (2026-09-03)
 
