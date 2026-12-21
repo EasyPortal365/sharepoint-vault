@@ -110,7 +110,7 @@ Measured live on `ClientPeoplePickerSearchUser` with a user whose display name i
 | `Lastnamé Firstname`, `Lastname Firstname` | **empty** |
 
 - The endpoint is **accent-insensitive**: typing without diacritics finds the accented name. Do not strip or fold accents yourself.
-- It is **order-sensitive** for multi-word queries: it matches the words as a prefix of the display name in that order. Users in surname-first cultures (Czech, Hungarian, many HR systems) type "Lastname Firstname" and get *nothing*, with no hint why.
+- It is **order-sensitive** for multi-word queries: in our measurements only the display-name order matched (the exact matching rule is not documented). Users who habitually write surname first (common in Czech) type "Lastname Firstname" and get *nothing*, with no hint why.
 - **Fix in the client:** when a query with two or more words returns no result, run it once more with the words reversed and merge the two result lists (dedupe by `Key`). Only fall back when the first answer is empty, so the common case stays one request. Guard against a stale response if the user kept typing.
 - Label the field neutrally ("Search by first name or surname") instead of "First and last name", which suggests an order the endpoint then punishes.
 
