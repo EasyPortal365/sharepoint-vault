@@ -2,7 +2,7 @@
 title: Green locally, red in CI – a new npm workspace missing from the lockfile, and tests that read a sibling repository
 summary: "In an npm workspaces monorepo (for example shared SPFx packages), a new workspace works locally without a lockfile entry, but `npm ci` in GitHub Actions fails with 'Missing: … from lock file'. Tests that read a sibling repository next to the monorepo pass on your machine and fail in CI, where only one repo is checked out. Catch both before push in a few seconds: `npm ci --dry-run` over the pushed commit's manifests, and run sibling-reading tests through a junction in an empty folder with `--preserve-symlinks`"
 tags: [npm, workspaces, package-lock, npm-ci, github-actions, ci, git-hooks, pre-push, tooling, spfx]
-applies-to: npm 10+ workspaces monorepos built in GitHub Actions (or any CI that checks out a single repository), Windows or Linux developer machines
+applies-to: npm workspaces monorepos built in GitHub Actions (or any CI that checks out a single repository); measured with npm 11.13 / Node 24 on a Windows developer machine and npm 10 / Node 22 on the GitHub runner
 last-reviewed: 2026-12-21
 ---
 
@@ -42,7 +42,7 @@ last-reviewed: 2026-12-21
    const { spawnSync } = require('child_process');
    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-sim-'));
    const link = path.join(tmp, 'my-monorepo');
-   fs.symlinkSync(REPO_ROOT, link, 'junction');           // 'dir' symlink on Linux/macOS
+   fs.symlinkSync(REPO_ROOT, link, 'junction');           // the type is used on Windows only
    const r = spawnSync(process.execPath,
      ['--preserve-symlinks', '--preserve-symlinks-main', path.join(link, relTestPath)],
      { cwd: path.join(link, relPackageDir), env: { ...process.env, CI: 'true' }, encoding: 'utf8' });
