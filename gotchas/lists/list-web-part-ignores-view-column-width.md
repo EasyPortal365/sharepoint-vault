@@ -24,7 +24,7 @@ X-HTTP-Method: MERGE
 { "ColumnWidth": "<FieldRef Name=\"LinkTitle\" width=\"200\" />" }
 ```
 
-Reading the view back returns the value. In the web part the title column stays about 300 px wide no matter whether the stored width is 200, 230 or 320, and the columns after it slide out of sight.
+Reading the view back returns the value. In the web part the title column came out about 300 px wide with a stored width of 200 and 230 in one list and 320 in another, and the columns after it slid out of sight in a narrow section.
 
 ## Fix
 
@@ -51,5 +51,6 @@ Every column the row reads must still be in the view's `ViewFields`.
 
 ## Notes
 
-- Measured in one tenant on a team site without a Microsoft 365 group; re-check in yours before relying on it.
+- Observed in one tenant, on two lists, with widths read off screenshots. Both views also carried a small view formatter (`hideSelection`), so a plain view was not tested separately. Re-check in your tenant.
+- The JSON above is a shortened version of the row that was used.
 - The row formatter goes through the view's schema XML, so `&` and `<` need care — see [View formatting JSON can't contain `<` or `&`](view-formatter-rejects-angle-bracket-and-ampersand.md).
