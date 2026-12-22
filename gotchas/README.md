@@ -138,6 +138,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Word shows old column names after a rename](lists/word-shows-old-column-names-after-rename.md) | The library and the downloaded file already carry the new names; Word desktop shows the schema of the copy it had open — reopen before you touch content types |
 | [Indexed filter with > 5,000 matches still throttles](lists/indexed-filter-with-over-5000-matches-still-throttles.md) | Paging and a small `$top` don't help; read a growing list in `Id` windows of 5,000 — measured A/B on a 5,100-item list |
 | [`setValue` skips fields missing from the view](lists/setvalue-writes-only-fields-present-in-the-view.md) | A formatter button updates the visible fields, silently ignores the others and still says "Updated"; add them to every view |
+| [List web part ignores `ColumnWidth`](lists/list-web-part-ignores-view-column-width.md) | Widths stored in the view apply on the list page but not in the List web part, so buttons get cut off; a rowFormatter adapts |
 
 ### permissions/
 

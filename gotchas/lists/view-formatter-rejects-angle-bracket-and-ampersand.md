@@ -4,7 +4,7 @@ short-title: View formatting JSON can't contain `<` or `&`
 summary: It's stored inside the view's schema XML; reverse the comparison and nest `if()`
 tags: [lists, column-formatting, view-formatting, pnp-powershell, csom, rest-api]
 applies-to: SharePoint Online
-last-reviewed: 2026-07-25
+last-reviewed: 2026-12-22
 ---
 
 # View formatting JSON can't contain `<` or `&` — XmlException on save
@@ -57,7 +57,9 @@ View formatting is persisted as an element **inside the view's schema XML**, not
 
 ## Fix
 
-Keep the JSON free of both characters. Neither restriction costs you any expressiveness.
+Over REST you can also do what the browser pane does and XML-escape the serialized JSON before saving — `json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')`. Saved this way, a row formatter with `&&` and `<=` rendered and evaluated correctly.
+
+Otherwise keep the JSON free of both characters. Neither restriction costs you any expressiveness.
 
 Flip the comparison so only `>` appears — `>` needs no escaping in XML text:
 
