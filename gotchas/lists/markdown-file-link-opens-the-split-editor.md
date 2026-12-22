@@ -19,7 +19,7 @@ You publish documentation as `.md` files in a library and link to them from a pa
 
 ## Cause
 
-The built-in Markdown viewer/editor (announced as message MC1261592, rolled out from April 2026) has three modes: *Edit only*, *Split view* and *Preview only*. Split view is what a user with edit permission gets first, both with `?web=1` and with the library's `AllItems.aspx?id=…` link.
+The built-in Markdown viewer/editor ([announced as MC1261592](https://mc.merill.net/message/MC1261592), rolled out from April 2026) has three modes: *Edit only*, *Split view* and *Preview only*. Split view is what a user with edit permission gets first, both with `?web=1` and with the library's `AllItems.aspx?id=…` link.
 
 ## Fix
 
@@ -31,12 +31,13 @@ GET https://contoso.sharepoint.com/sites/kb/_api/web/GetFileByServerRelativeUrl(
 https://contoso.sharepoint.com/sites/kb/_layouts/15/embed.aspx?UniqueId=<UniqueId>
 ```
 
-That page shows only the rendered document: no toolbar, no source pane. The ID stays the same when you overwrite the file with a new version, so the link can be stored in a text column and used as an `href` in view formatting.
+That page shows only the rendered document: no toolbar, no source pane. The ID [stays the same when you overwrite the file](../rest-api/sharing-links-survive-rename-not-reupload.md) with a new version, so the link can be stored in a text column and used as an `href` in view formatting.
 
 ## Notes
 
-- Rendered correctly in our test: headings, tables, block quotes, nested lists, fenced code with box-drawing characters, bold.
-- Relative links between files in the same folder (`[Next](next.md)`) work and open the target in a new tab.
+- Rendered correctly in our test: headings, tables, block quotes, lists, fenced code with box-drawing characters, bold.
+- Relative links between files in the same folder (`[Next](next.md)`) work. The target opens in a new tab in the regular viewer, not in the reading view.
+- We observed the `embed.aspx?UniqueId=` form in use; we did not find it documented as a supported link format, so keep the links easy to regenerate.
 - Strip YAML front matter before publishing if readers should not see it; we did, so we did not test how it renders.
 - In the regular viewer (not in `embed.aspx`) users can select text and add a comment.
 - Tested on one tenant in December 2026 with an account that can edit the library. What a read-only visitor gets from the plain link was not tested.
