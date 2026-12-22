@@ -28,6 +28,12 @@
 - **🧰 Scripts**
   - [All scripts](/scripts/README.md)
 
+- **🗓️ Meetups (CZ)**
+  - [SharePoint v pět](/meetups/README.md)
+  - [21. 1. 2027 · Weby, huby a logická struktura](/meetups/2027-01-21-weby-a-huby.md)
+  - [4. 2. 2027 · Oprávnění v SharePointu Online](/meetups/2027-02-04-opravneni.md)
+  - [18. 2. 2027 · Limity SharePointu Online v praxi](/meetups/2027-02-18-limity.md)
+
 - **🎤 Talks**
   - [Conference decks](/talks/README.md)
 

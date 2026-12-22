@@ -1,0 +1,138 @@
+{
+  "_about": "Gotcha of the week on the home page. Rotates by calendar week from \"from\" (a Monday); a weekly rebuild moves it on. Every \"article\" must exist.",
+  "from": "2026-12-21",
+  "items": [
+    {
+      "article": "gotchas/permissions/contribute-sharing-link-bypasses-broken-inheritance.md",
+      "en": {
+        "title": "A sharing link can open a protected library to the whole company",
+        "text": "Broken inheritance does not stop the library’s own members from sharing. Contribute is enough."
+      },
+      "cs": {
+        "title": "Odkaz pro sdílení otevře chráněnou knihovnu celé firmě",
+        "text": "Zrušené dědění nezabrání členům knihovny sdílet dál. Stačí jim úroveň Přispívat."
+      }
+    },
+    {
+      "article": "gotchas/powershell/smart-quotes-are-string-delimiters.md",
+      "en": {
+        "title": "Curly quotes end a PowerShell string",
+        "text": "The parser takes typographic quotes as delimiters, so localized text breaks the script mid-sentence."
+      },
+      "cs": {
+        "title": "Kudrnaté uvozovky ukončí řetězec v PowerShellu",
+        "text": "Parser je bere jako oddělovače, takže český text rozbije skript uprostřed věty."
+      }
+    },
+    {
+      "article": "gotchas/permissions/head-on-a-denied-file-returns-200-from-accessdenied.md",
+      "en": {
+        "title": "HTTP 200 for a file you cannot read",
+        "text": "SharePoint redirects to AccessDenied.aspx and fetch follows it. Check response.url, not just response.ok."
+      },
+      "cs": {
+        "title": "HTTP 200 u souboru, který nesmíte číst",
+        "text": "SharePoint přesměruje na AccessDenied.aspx a fetch ho následuje. Dívejte se na response.url, ne jen na response.ok."
+      }
+    },
+    {
+      "article": "gotchas/rest-api/joinhubsite-moves-site-between-hubs.md",
+      "en": {
+        "title": "JoinHubSite moves a site without asking",
+        "text": "A site that already belongs to another hub is simply reassigned. HTTP 200, no warning."
+      },
+      "cs": {
+        "title": "JoinHubSite přesune web bez zeptání",
+        "text": "Web, který už patří do jiného hubu, se prostě přepojí. HTTP 200, žádné varování."
+      }
+    },
+    {
+      "article": "gotchas/rest-api/topnavigationbar-is-not-rendered-on-a-communication-site.md",
+      "en": {
+        "title": "You added menu links and nobody can see them",
+        "text": "A communication site draws its horizontal menu from QuickLaunch, not from the top link bar."
+      },
+      "cs": {
+        "title": "Odkazy v menu jste přidali, ale nikdo je nevidí",
+        "text": "Komunikační web kreslí vodorovné menu z QuickLaunch, ne z horního panelu odkazů."
+      }
+    },
+    {
+      "article": "gotchas/permissions/groups-created-later-miss-broken-inheritance.md",
+      "en": {
+        "title": "The new group cannot open one library",
+        "text": "Breaking inheritance copies only the roles that exist at that moment. Later groups are left out."
+      },
+      "cs": {
+        "title": "Nová skupina neotevře jednu knihovnu",
+        "text": "Zrušení dědění zkopíruje jen role, které v tu chvíli existují. Pozdější skupiny zůstanou venku."
+      }
+    },
+    {
+      "article": "gotchas/permissions/limited-access-cannot-be-granted.md",
+      "en": {
+        "title": "Limited Access cannot be granted",
+        "text": "The API answers 200 and throws the assignment away. SharePoint manages this level itself."
+      },
+      "cs": {
+        "title": "Omezený přístup nejde přidělit",
+        "text": "API odpoví 200 a přiřazení zahodí. Tuhle úroveň si SharePoint spravuje sám."
+      }
+    },
+    {
+      "article": "gotchas/lists/list-view-threshold-and-indexes.md",
+      "en": {
+        "title": "The 5,000 limit counts scanned rows, not returned ones",
+        "text": "A filter on a non-indexed column scans the whole list and gets rejected. Index early."
+      },
+      "cs": {
+        "title": "Limit 5 000 počítá prohledané řádky, ne vrácené",
+        "text": "Filtr nad neindexovaným sloupcem projde celý seznam a skončí odmítnutím. Indexujte včas."
+      }
+    },
+    {
+      "article": "gotchas/lists/major-version-limit-zero-means-unlimited.md",
+      "en": {
+        "title": "A version limit of zero means unlimited",
+        "text": "MajorVersionLimit: 0 keeps every version forever and eats the tenant quota."
+      },
+      "cs": {
+        "title": "Limit verzí nula znamená bez limitu",
+        "text": "MajorVersionLimit: 0 drží všechny verze navždy a ubírá kvótu tenantu."
+      }
+    },
+    {
+      "article": "gotchas/lists/indexed-filter-with-over-5000-matches-still-throttles.md",
+      "en": {
+        "title": "An index alone will not save you",
+        "text": "If more than 5,000 items match the indexed condition, the query still fails with HTTP 500."
+      },
+      "cs": {
+        "title": "Samotný index vás nezachrání",
+        "text": "Když indexované podmínce odpovídá víc než 5 000 položek, dotaz stejně spadne na HTTP 500."
+      }
+    },
+    {
+      "article": "gotchas/security/stored-xss-from-list-content.md",
+      "en": {
+        "title": "React will not save you from list content",
+        "text": "A javascript: link typed into a list field runs in the reader’s browser. Allowlist every href."
+      },
+      "cs": {
+        "title": "React vás před obsahem seznamu neochrání",
+        "text": "Odkaz javascript: zapsaný do pole seznamu se spustí v prohlížeči čtenáře. Každý odkaz pouštějte přes seznam povolených."
+      }
+    },
+    {
+      "article": "gotchas/permissions/upload-only-drop-box-for-sensitive-photos.md",
+      "en": {
+        "title": "A library cannot be a drop box",
+        "text": "Whoever can write to a folder can read everything in it. A list with ReadSecurity 2 and attachments works."
+      },
+      "cs": {
+        "title": "Knihovna neumí být schránkou na vhazování",
+        "text": "Kdo smí do složky zapisovat, smí v ní i číst. Seznam s ReadSecurity 2 a přílohami to zvládne."
+      }
+    }
+  ]
+}

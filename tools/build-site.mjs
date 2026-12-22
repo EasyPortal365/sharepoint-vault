@@ -14,7 +14,7 @@
 // Output = every tracked file of the repo + the generated pages + sitemap.xml +
 // robots.txt + 404.html. Nothing generated is ever committed: the build runs in
 // GitHub Actions.
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve, posix } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +23,7 @@ import Prism from 'prismjs';
 import loadLanguages from 'prismjs/components/index.js';
 import { buildExtras } from './site-extras.mjs';
 import { loadBlog, buildBlog } from './blog-feed.mjs';
+import { loadMeetups, MEETUP_JS } from './meetups.mjs';
 
 const SITE = 'https://sharepointvault.online';
 const GH = 'https://github.com/EasyPortal365/sharepoint-vault';
@@ -40,7 +41,7 @@ const PRISM_LANGS = ['powershell', 'typescript', 'tsx', 'jsx', 'json', 'bash', '
 loadLanguages(PRISM_LANGS);
 const LANG_ALIAS = { ps1: 'powershell', psm1: 'powershell', pwsh: 'powershell', ps: 'powershell', ts: 'typescript', js: 'javascript', sh: 'bash', shell: 'bash', console: 'bash', xml: 'markup', html: 'markup', svg: 'markup', yml: 'yaml', cs: 'csharp', jsonc: 'json', kql: 'sql', caml: 'markup' };
 const CODE_EXT = /\.(ps1|psm1)$/i;
-const SKIP = new Set(['README.md', '_sidebar.md']);
+const SKIP = new Set(['README.md', 'README.cs.md', '_sidebar.md']);
 const SKIP_DIRS = /^(\.github|tools|node_modules|_site|_data)\//;
 
 // ── helpers ────────────────────────────────────────────────────────────────
@@ -74,6 +75,7 @@ function frontmatter(text) {
 function pageUrl(rel) {
   if (/\.md$/i.test(rel)) {
     if (rel === 'README.md') return '/';
+    if (rel === 'README.cs.md') return '/cs/';
     // NOT /INDEX: on a case-insensitive disk INDEX.html would overwrite index.html.
     if (rel === 'INDEX.md') return '/full-index';
     if (/(^|\/)README\.md$/i.test(rel)) return '/' + rel.replace(/README\.md$/i, '');
@@ -197,6 +199,7 @@ function rewrite(href, fromRel) {
   const page = byRel.get(target);
   if (page) return { href: page.url + rest };
   if (target === 'README.md') return { href: '/' + rest };
+  if (target === 'README.cs.md') return { href: '/cs/' + rest };
   if (/\.md$/i.test(target) && !trackedSet.has(target)) warnings.push(`${fromRel}: link to missing ${target}`);
   return { href: '/' + target.split('/').map(encodeURIComponent).join('/') + rest };
 }
@@ -217,7 +220,7 @@ function tldr(html) {
     (all, en, cz, more) => `<div class="tldr"><input type="radio" name="sv-tldr" id="tl-en" checked aria-label="English"><input type="radio" name="sv-tldr" id="tl-cz" aria-label="Česky"><div class="th"><label for="tl-en">Bottom line · EN</label><label for="tl-cz">Ve zkratce · CZ</label></div><div class="pn pn-en"><p>${en}</p></div><div class="pn pn-cz" lang="cs"><p>${cz}</p>${more}</div></div>`);
 }
 
-function render(md, fromRel) {
+function render(md, fromRel, lang = 'en') {
   const slug = slugger();
   const toc = [];
   const marked = new Marked({ gfm: true });
@@ -246,7 +249,10 @@ function render(md, fromRel) {
       html(html) { return rewriteHtmlAttrs(typeof html === 'string' ? html : html.text, fromRel); },
     },
   });
-  return { html: tldr(marked.parse(md)), toc };
+  let html = tldr(marked.parse(md));
+  // A Czech document opens on the Czech tab.
+  if (lang === 'cs') html = html.replace('id="tl-en" checked', 'id="tl-en"').replace('id="tl-cz"', 'id="tl-cz" checked');
+  return { html, toc };
 }
 
 // Pass 1: metadata (titles are needed for the tree, related lists and breadcrumbs).
@@ -297,11 +303,14 @@ const errorCount = (readJson('_data/errors.json', []) || []).length;
 // The blog list is read before the pages: every page shows the newest posts in its side panel.
 const blog = await loadBlog(ROOT);
 
+// ── meet-ups (meetups/*.md): dates, badges on the articles they link, the "next" slots ──
+const mt = loadMeetups({ pages, rewrite, esc, shortTitle });
+
 // ── explorer tree ──────────────────────────────────────────────────────────
 const fileIcon = (name) => (/\.ps1$/i.test(name) ? '<span class="ic ic-ps">PS</span>' : '<span class="ic ic-md">M↓</span>');
 const FOLDER = '<span class="ic ic-fd">▰</span>';
 const TW = '<span class="tw">▶</span>';
-const TREE_SECTIONS = ['gotchas', 'guides', 'scripts', 'snippets', 'course', 'talks', 'resources'];
+const TREE_SECTIONS = ['gotchas', 'guides', 'scripts', 'snippets', 'meetups', 'course', 'talks', 'resources'];
 const treeModel = TREE_SECTIONS.filter((s) => pages.some((p) => p.rel.startsWith(s + '/'))).map((s) => {
   const inSec = pages.filter((p) => p.rel.startsWith(s + '/'));
   const index = inSec.find((p) => p.rel === `${s}/README.md`);
@@ -313,7 +322,7 @@ const treeModel = TREE_SECTIONS.filter((s) => pages.some((p) => p.rel.startsWith
     if (parts.length > 2) { const k = parts[1]; if (!subs.has(k)) subs.set(k, []); subs.get(k).push(p); } else direct.push(p);
   }
   const byName = (a, b) => a.rel.localeCompare(b.rel);
-  return { s, index, direct: direct.sort(byName), subs: [...subs.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([k, v]) => [k, v.sort(byName)]), count: leaves.length };
+  return { s, index, direct: direct.sort(byName), subs: [...subs.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([k, v]) => [k, v.sort(byName)]), count: s === 'scripts' ? leaves.filter((p) => p.kind === 'script').length : leaves.length };
 });
 // ~380 leaves on every page: kept lean (icon and indent come from the class, the
 // readable title only on the selected one).
@@ -329,7 +338,7 @@ function treeHtml(url, rel) {
   rows.push('<div class="ide-h"><span>Explorer</span><span>sharepoint-vault</span></div>');
   for (const t of treeModel) {
     const open = t.s === sec;
-    rows.push(`<details${open ? ' open' : ''}><summary class="tr" style="--d:0">${TW}${FOLDER}<span class="nm">${t.s}/</span><span class="c">${t.s === 'course' ? 'CZ · ' : ''}${t.count || ''}</span></summary>`);
+    rows.push(`<details${open ? ' open' : ''}><summary class="tr" style="--d:0">${TW}${FOLDER}<span class="nm">${t.s}/</span><span class="c">${t.s === 'meetups' ? mt.next((m) => m.day, 'CZ', 'style="color:var(--accent)"') : `${t.s === 'course' ? 'CZ · ' : ''}${t.count || ''}`}</span></summary>`);
     if (t.index) rows.push(leaf(t.index, 1.4, url));
     for (const [k, list] of t.subs) {
       rows.push(`<details${open && k === sub ? ' open' : ''}><summary class="tr" style="--d:1">${TW}${FOLDER}<span class="nm">${esc(k)}</span><span class="c">${list.length}</span></summary>${list.map((p) => leaf(p, 2.4, url)).join('')}</details>`);
@@ -337,7 +346,7 @@ function treeHtml(url, rel) {
     rows.push(t.direct.map((p) => leaf(p, 1.4, url)).join(''));
     rows.push('</details>');
   }
-  const root = [['README.md', '/'], ['INDEX.md', '/full-index'], ['CONTRIBUTING.md', '/CONTRIBUTING']];
+  const root = [['README.md', '/'], ['README.cs.md', '/cs/'], ['INDEX.md', '/full-index'], ['CONTRIBUTING.md', '/CONTRIBUTING']];
   for (const [n, u] of root) rows.push(`<a class="tr${u === url ? ' sel' : ''}" style="--d:0.85" href="${u}">${fileIcon(n)}<span class="nm">${n}</span></a>`);
   rows.push('<div class="ide-h"><span>Tools</span></div>');
   const tools = [
@@ -361,6 +370,7 @@ const ICONS = {
   start: '<path d="M5 21V4h11.5l-2 4 2 4H5"/>',
   news: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   blog: '<path d="M4 20h4.5L19.5 9 15 4.5 4 15.5z"/><path d="M13 6.5 17.5 11"/>',
+  meet: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   theme: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
 };
 const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
@@ -372,6 +382,7 @@ ${a('/search', 'search', 'Search · Ctrl K', ' data-pal')}
 ${a('/errors', 'errors', 'Error lookup')}
 ${a('/tags/', 'tags', 'Tags')}
 ${a('/start/', 'start', 'Start here')}
+${a('/meetups/', 'meet', 'Meet-ups')}
 ${a('/whats-new', 'news', "What's new")}
 ${a('/blog', 'blog', 'From the blog')}
 <a href="#" data-theme-toggle data-tip="Light / dark" aria-label="Switch light / dark" style="margin-top:auto;margin-bottom:10px">${svg('theme')}</a>
@@ -479,7 +490,7 @@ const UI_JS = `<script>
       });
       art.appendChild(gut);
       var lns = gut.children;
-      var place = function () { var t0 = art.getBoundingClientRect().top; blocks.forEach(function (el, i) { lns[i].style.top = Math.round(el.getBoundingClientRect().top - t0) + 'px'; }); };
+      var place = function () { var t0 = art.getBoundingClientRect().top; var l0 = art.getBoundingClientRect().left; blocks.forEach(function (el, i) { var q = el.getBoundingClientRect(); lns[i].style.top = Math.round(q.top - t0) + 'px'; /* second column of a wide list: no number, it would sit on its neighbour's */ lns[i].style.display = q.left - l0 > 240 ? 'none' : ''; }); };
       place();
       window.addEventListener('load', place);
       if (window.ResizeObserver) { new ResizeObserver(place).observe(art); }
@@ -506,10 +517,18 @@ const UI_JS = `<script>
       window.addEventListener('hashchange', toLine);
     }
   }
+  /* reading list of a meet-up: ticks stay in this browser */
+  if (b.classList.contains('is-meetup')) {
+    d.querySelectorAll('.markdown-section li > input[type=checkbox]').forEach(function (x, i) {
+      var k = 'sv-read:' + location.pathname + ':' + i; x.disabled = false; x.checked = ls(k) === '1';
+      var a = x.parentNode.querySelector('a'); if (a) { x.setAttribute('aria-label', a.textContent); }
+      x.addEventListener('change', function () { ls(k, x.checked ? '1' : '0'); });
+    });
+  }
   /* bottom line language: remember CZ */
   var cz = d.getElementById('tl-cz'), en = d.getElementById('tl-en');
   if (cz && en) {
-    if (ls('sv-lang') === 'cz') { cz.checked = true; }
+    if (ls('sv-lang') === 'cz') { cz.checked = true; } else if (ls('sv-lang') === 'en') { en.checked = true; }
     cz.addEventListener('change', function () { ls('sv-lang', 'cz'); });
     en.addEventListener('change', function () { ls('sv-lang', 'en'); });
   }
@@ -521,8 +540,9 @@ const UI_JS = `<script>
     if (!pf) { pf = import('/pagefind/pagefind.js').then(function (m) { return Promise.resolve(m.options({ excerptLength: 26 })).then(function () { return m.filters(); }).then(function () { return m; }); }); }
     return pf;
   }
+${MEETUP_JS}
   var KC = { Gotchas: 'g', Guides: 'gd', Scripts: 'sc', Snippets: 'sn', Course: 'co', Errors: 'er' };
-  var ORDER = ['Gotchas', 'Guides', 'Scripts', 'Snippets', 'Errors', 'Course', 'Talks', 'Resources', 'Pages'];
+  var ORDER = ['Gotchas', 'Guides', 'Scripts', 'Snippets', 'Errors', 'Meetups', 'Course', 'Talks', 'Resources', 'Pages'];
   function hx(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function clean(u) {
     var i = u.indexOf('#'), a = i < 0 ? u : u.slice(0, i), f = i < 0 ? '' : u.slice(i);
@@ -642,7 +662,7 @@ function crumbFor(url, rel) {
 }
 
 // Search results show what kind of page a hit is and where it lives (Pagefind filter + meta).
-const SEARCH_KINDS = { gotchas: 'Gotchas', guides: 'Guides', scripts: 'Scripts', snippets: 'Snippets', course: 'Course', talks: 'Talks', resources: 'Resources' };
+const SEARCH_KINDS = { gotchas: 'Gotchas', guides: 'Guides', scripts: 'Scripts', snippets: 'Snippets', meetups: 'Meetups', course: 'Course', talks: 'Talks', resources: 'Resources' };
 function searchKind(url, rel) {
   if (rel && SEARCH_KINDS[rel.split('/')[0]] && rel.includes('/')) return SEARCH_KINDS[rel.split('/')[0]];
   if (url.startsWith('/errors')) return 'Errors';
@@ -653,11 +673,11 @@ function searchPath(url, rel) {
   return url.replace(/^\/|\/$/g, '').split('/').slice(0, -1).join('/') || 'vault';
 }
 
-function layout({ url, rel = null, tab = null, title, description, lang, bodyClass, content, ld, ogType = 'article', image, pagefind = false, toc = [], side = '' }) {
+function layout({ url, rel = null, tab = null, title, description, lang, bodyClass, content, ld, ogType = 'article', image, pagefind = false, toc = [], side = '', tabs = null, alts = '' }) {
   // The same content as plain Markdown (or the raw script) for AI agents and tools.
   const alt = rel && trackedSet.has(rel) ? `\n  <link rel="alternate" type="${CODE_EXT.test(rel) ? 'text/plain' : 'text/markdown'}" href="/${rel.split('/').map(encodeURIComponent).join('/')}" title="Source">` : '';
   const canonical = SITE + url;
-  const fullTitle = url === '/' ? title : `${deEmoji(title)} | SharePoint Vault`;
+  const fullTitle = url === '/' || url === '/cs/' ? title : `${deEmoji(title)} | SharePoint Vault`;
   const tabName = tab || (rel ? rel.split('/').pop() : (url.replace(/^\/|\/$/g, '').split('/').pop() || 'README.md'));
   const showReadmeTab = url !== '/';
   const outline = toc.length >= 2 ? `<div class="grp"><div class="ide-h"><span>Outline</span></div><nav class="ol">${toc.map((t) => `<a href="#${t.id}">${esc(t.text)}</a>`).join('')}</nav></div>` : '';
@@ -671,7 +691,7 @@ function layout({ url, rel = null, tab = null, title, description, lang, bodyCla
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="${esc(description)}">
   <link rel="canonical" href="${esc(canonical)}">
-  <meta name="theme-color" content="#070C17">
+${alts}  <meta name="theme-color" content="#070C17">
   <meta property="og:site_name" content="SharePoint Vault">
   <meta property="og:title" content="${esc(deEmoji(title))}">
   <meta property="og:description" content="${esc(description)}">
@@ -695,7 +715,7 @@ function layout({ url, rel = null, tab = null, title, description, lang, bodyCla
 </header>
 <div class="ide">
 <main class="ide-main">
-  <div class="ide-tabs">${showReadmeTab ? `<a class="ide-tab" href="/">${tabIcon('README.md')} README.md</a>` : ''}<span class="ide-tab on">${tabIcon(tabName)} ${esc(tabName)}</span></div>
+  <div class="ide-tabs">${tabs || `${showReadmeTab ? `<a class="ide-tab" href="/">${tabIcon('README.md')} README.md</a>` : ''}<span class="ide-tab on">${tabIcon(tabName)} ${esc(tabName)}${tabName === 'README.md' && rel && rel.includes('/') ? ` <small>${esc(rel.split('/')[0])}</small>` : ''}</span>`}</div>
   <div class="ide-crumb">${crumbFor(url, rel)}${acts}</div>
   <article class="markdown-section" id="main"${pagefind ? ` data-pagefind-body data-pagefind-filter="kind:${searchKind(url, rel)}"` : ''}>
 ${pagefind ? `<span data-pagefind-meta="title" hidden>${esc(deEmoji(title))}</span><span data-pagefind-meta="path:${esc(searchPath(url, rel))}" hidden></span>` : ''}
@@ -711,7 +731,7 @@ ${treeHtml(url, rel)}
 ${actBar(url)}
 </div>
 <footer class="ide-status">
-  <span>⎇ main</span>${HEAD.h ? `<a href="${GH}/commit/${HEAD.full}" target="_blank" rel="noopener">${HEAD.h}</a><span class="hm">built ${HEAD.d.slice(0, 10)}</span>` : ''}
+  <span>⎇ main</span>${HEAD.h ? `<a href="${GH}/commit/${HEAD.full}" target="_blank" rel="noopener">${HEAD.h}</a><span class="hm">built ${HEAD.d.slice(0, 10)}</span>` : ''}${mt.next((m) => `<a href="${m.url}">◷ ${m.day} ${m.start} · SharePoint v pět</a>`, '')}
   <span class="r"><a class="hm" href="/full-index">${pages.length} pages</a><a class="hm" href="/feed.xml">Atom feed</a><span class="hm">EN · CZ</span><a class="hm" href="${GH}/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a><button type="button" data-theme-toggle>◐ theme</button></span>
 </footer>
 <div class="pal" id="pal" role="dialog" aria-label="Search the vault"><div class="pal-box"><div id="pal-ui"></div></div></div>
@@ -774,12 +794,13 @@ function sameArea(p) {
   if (!pick.length) return '';
   return `<div class="grp"><div class="ide-h"><span>Same area · ${esc(dir.split('/').slice(-1)[0])}</span></div>${pick.map((q) => `<a class="it" href="${q.url}">${esc(shortTitle(q))}<small>${esc(posix.dirname(q.rel))}</small></a>`).join('')}</div>`;
 }
-const KINDS = { gotchas: ['g', '● GOTCHA'], guides: ['gd', '● GUIDE'], scripts: ['sc', '● SCRIPT'], snippets: ['sn', '● SNIPPET'], course: ['co', '● COURSE · CZ'] };
+const KINDS = { gotchas: ['g', '● GOTCHA'], guides: ['gd', '● GUIDE'], scripts: ['sc', '● SCRIPT'], snippets: ['sn', '● SNIPPET'], course: ['co', '● COURSE · CZ'], meetups: ['co', '● MEET-UP · CZ'] };
 function kindLine(p, words) {
   const sec = p.rel.split('/')[0];
   const k = KINDS[sec];
   if (!k || p.kind === 'index') return '';
   const area = p.rel.split('/').length > 2 ? p.rel.split('/')[1] : '';
+  if (sec === 'meetups') return `<div class="sv-kind" data-pagefind-ignore><b class="${k[0]}">${k[1]}</b><span>SharePoint v pět #${esc(p.data.meetup)}</span></div>`;
   const mins = words ? Math.max(1, Math.round(words / 220)) : 0;
   return `<div class="sv-kind" data-pagefind-ignore><b class="${k[0]}">${k[1]}</b>${area ? `<span>${esc(area)}</span>` : ''}${mins ? `<span>· ${mins} min read</span>` : ''}</div>`;
 }
@@ -817,30 +838,35 @@ ${intro ? `<div class="sv-intro">${intro.anim ? `<img class="sv-intro-anim" src=
 ${helpful(p.title, p.url)}
 ${related(p)}
 ${footer(p.rel, null)}`;
-    side = sameArea(p);
+    side = mt.sideFor(p) + sameArea(p);
     ld.push({
       '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name, description, programmingLanguage: 'PowerShell',
       codeRepository: GH, url: SITE + p.url, author: AUTHOR, publisher: PUBLISHER, license: `${GH}/blob/main/LICENSE`,
       ...(gitDate[p.rel] ? { dateModified: gitDate[p.rel] } : {}),
     });
   } else {
-    const r = render(p.body, p.rel);
+    const r = render(p.body, p.rel, p.lang);
     toc = r.toc;
     const d = p.data;
     const meta = [];
+    if (d.meetup) meta.push(...mt.metaOf(p));
     if (d['applies-to']) meta.push(`<span><b>applies to:</b> ${esc(d['applies-to'])}</span>`);
-    if (d['last-reviewed']) meta.push(`<span><b>reviewed:</b> ${esc(d['last-reviewed'])}</span>`);
+    if (d['last-reviewed'] && !d.meetup) meta.push(`<span><b>reviewed:</b> ${esc(d['last-reviewed'])}</span>`);
+    meta.push(...mt.badges(p));
     if (Array.isArray(d.tags) && d.tags.length) meta.push(`<span class="sv-tags">${d.tags.map((t) => `<a class="sv-tag" href="/tags/${tagSlug(t)}/">#${esc(t)}</a>`).join('')}</span>`);
     const words = plain(p.body).split(' ').length;
     // Kind line above the H1, meta line right under it.
     let html = r.html.replace(/<h1/, `${kindLine(p, words)}<h1`);
     if (meta.length) html = html.replace(/(<\/h1>\n?)/, `$1<div class="sv-meta" data-pagefind-ignore>${meta.join('')}</div>\n`);
+    if (p.rel === 'meetups/README.md') html = mt.withStatus(html);
     content = `${crumbsHtml(trail)}
 ${html}
-${p.kind === 'article' ? helpful(p.title, p.url) + related(p) : ''}
+${p.kind === 'article' && !d.meetup ? helpful(p.title, p.url) + related(p) : ''}
 ${footer(p.rel, d['last-reviewed'])}`;
-    if (p.kind === 'article') side = sameArea(p);
-    if (p.kind === 'article') {
+    if (p.rel.startsWith('meetups/')) side = mt.sideAll(p.url);
+    else if (p.kind === 'article') side = mt.sideFor(p) + sameArea(p);
+    if (d.meetup) ld.push(mt.eventLd(p, SITE, AUTHOR));
+    else if (p.kind === 'article') {
       ld.push({
         '@context': 'https://schema.org', '@type': 'TechArticle', headline: clip(deEmoji(p.title), 110), description,
         inLanguage: p.lang, url: SITE + p.url, mainEntityOfPage: SITE + p.url, author: AUTHOR, publisher: PUBLISHER,
@@ -855,7 +881,7 @@ ${footer(p.rel, d['last-reviewed'])}`;
   mkdirSync(dirname(dst), { recursive: true });
   writeFileSync(dst, layout({
     url: p.url, rel: p.rel, title: p.title, description, lang: p.lang, content, ld, toc, side,
-    bodyClass: p.rel.startsWith('course/') ? 'is-course' : '',
+    bodyClass: p.rel.startsWith('course/') ? 'is-course' : p.rel.startsWith('meetups/') ? 'is-meetup' : '',
     ogType: p.kind === 'index' ? 'website' : 'article',
     image: p.kind === 'index' ? null : ogPath(p.url),
     pagefind: p.kind !== 'index',
@@ -913,35 +939,81 @@ writePage('/search', {
 });
 
 // ── home (README.md + live panels) ─────────────────────────────────────────
-{
-  const readme = frontmatter(readFileSync(join(ROOT, 'README.md'), 'utf8')).body
+// One layout, two languages: README.md → / and README.cs.md → /cs/.
+const HOME = {
+  en: {
+    rel: 'README.md', url: '/',
+    title: 'SharePoint Vault — field-tested scripts, gotchas and guides for SharePoint professionals',
+    description: 'Zápisky z bojového pole — notes from the battlefield. Field-tested PowerShell scripts, hard-won gotchas and guides for SharePoint professionals. Maintained by the EasyPortal 365 team.',
+    tag: 'Field-tested scripts, hard-won gotchas and guides for SharePoint professionals. No marketing, no doc rewrites — only things that <em>survived contact with production</em>.',
+    chips: (c) => [[c.gotchas, `gotchas in ${c.areas} areas`], [c.msgs, 'exact error messages'], [c.scripts, 'scripts'], [c.guides, 'guides'], [c.snippets, 'snippets']],
+    start: 'Start here', paste: 'Paste an error', random: 'Random gotcha', star: 'Star on GitHub',
+    codes: 'messages · ', codes2: ' status codes', type: 'Type a status code or a few words of the error you got.',
+    more: ' more in the error lookup', causes: 'all known causes of HTTP ', none: 'Nothing yet for that. Try fewer words, or the ', full: 'full-text search',
+    commits: 'commits in the last 26 weeks', path: 'PATH', reads: 'READS', live: 'live on ',
+    paths: null,
+    popular: 'Most read · 30 days', counting: 'still counting — check back in a few days', fresh: 'New this week', added: 'added ', allNew: 'all new articles →', quiet: 'quiet week on the battlefield',
+    side: ['Start here', 'Reading paths by role', 'Error lookup', 'Browse by tag', 'topics'],
+  },
+  cs: {
+    rel: 'README.cs.md', url: '/cs/',
+    title: 'SharePoint Vault – skripty, pasti a návody pro profesionály na SharePoint',
+    description: 'Zápisky z bojového pole: skripty PowerShellu ověřené v provozu, draze zaplacené pasti a návody pro profesionály na SharePoint. České shrnutí u každé pasti, kurz pro správce a setkání SharePoint v pět.',
+    tag: 'Skripty ověřené v provozu, draze zaplacené pasti a návody pro profesionály na SharePoint. Žádný marketing ani opisování dokumentace, jen věci, které <em>přežily setkání s produkcí</em>.',
+    chips: (c) => [[c.gotchas, `pastí v ${c.areas} oblastech`], [c.msgs, 'přesných chybových hlášek'], [c.scripts, 'skriptů'], [c.guides, 'návodů'], [c.snippets, 'úryvků']],
+    start: 'Začít tady', paste: 'Vložit chybu', random: 'Náhodná past', star: 'Hvězdička na GitHubu',
+    codes: 'hlášek · ', codes2: ' stavových kódů', type: 'Napište stavový kód nebo pár slov z hlášky.',
+    more: ' dalších v přehledu chyb', causes: 'všechny známé příčiny HTTP ', none: 'Tohle tu zatím nemáme. Zkuste méně slov, nebo ', full: 'hledání v celém textu',
+    commits: 'commitů za posledních 26 týdnů', path: 'CESTA', reads: 'TEXTŮ', live: 'naživo ',
+    paths: {
+      admin: ['Začněte tady: správce SharePointu', 'Pro správce SharePointu Online, kteří tenant řídí PowerShellem a centrem pro správu.'],
+      spfx: ['Začněte tady: vývojář SPFx', 'Pro vývojáře webových částí a rozšíření, kteří je nasazují do katalogu aplikací a Teams.'],
+      graph: ['Začněte tady: Graph a REST mimo SharePoint', 'Pro ty, kdo volají Microsoft Graph nebo SharePoint REST ze skriptů, služeb a Azure Functions.'],
+    },
+    popular: 'Nejčtenější · 30 dní', counting: 'ještě počítáme, zkuste to za pár dní', fresh: 'Nové tento týden', added: 'přidáno ', allNew: 'všechny nové články →', quiet: 'na bojišti byl klid',
+    side: ['Kde začít', 'Co číst podle role', 'Přehled chyb', 'Hledat podle štítku', 'témat'],
+  },
+};
+const httpCodes = readdirSync(join(OUT, 'errors')).map((f) => (/^http-(\d{3})\.html$/.exec(f) || [])[1]).filter(Boolean);
+for (const L of ['en', 'cs']) {
+  const T = HOME[L];
+  const readme = frontmatter(readFileSync(join(ROOT, T.rel), 'utf8')).body
     .replace(/^\s*<div align="center">[\s\S]*?<\/div>\s*(?:---\s*)?/, '');
-  const r = render(readme, 'README.md');
+  const r = render(readme, T.rel, L);
+  // Each "##" part of the README is one block, so a wide window can set them in two columns.
+  const readmeHtml = r.html.split(/(?=<h2 )/).filter((x) => x.trim()).map((x) => `<section>${x}</section>`).join('\n');
+  const wk = readJson('_data/weekly.json', null);
+  const gotw = wk && wk.items.length ? wk.items[Math.max(0, Math.floor((Date.now() - Date.parse(wk.from)) / 604800000)) % wk.items.length] : null;
+  if (wk) for (const x of wk.items) if (!byRel.has(x.article)) throw new Error(`_data/weekly.json: ${x.article} is not in the vault`);
+  const gp = gotw && byRel.get(gotw.article);
+  const day = (iso) => (L === 'cs' ? new Date(iso).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', timeZone: 'UTC' }) : fmtDay(iso));
   const n = (sec) => pages.filter((p) => p.kind !== 'index' && p.rel.startsWith(sec + '/')).length;
   const gotchaCats = new Set(pages.filter((p) => p.rel.startsWith('gotchas/') && p.rel.split('/').length > 2).map((p) => p.rel.split('/')[1])).size;
   const col = readJson('_data/collections.json', null);
   const weekAgo = Date.now() - 7 * 86400000;
-  const fresh = pages.filter((p) => p.kind !== 'index' && gitAdded[p.rel] && Date.parse(gitAdded[p.rel]) >= weekAgo)
+  const fresh = pages.filter((p) => p.kind !== 'index' && !p.rel.startsWith('meetups/') && gitAdded[p.rel] && Date.parse(gitAdded[p.rel]) >= weekAgo)
     .sort((a, b) => gitAdded[b.rel].localeCompare(gitAdded[a.rel]));
   const maxW = Math.max(1, ...weekly);
   const totalW = weekly.reduce((a, b) => a + b, 0);
   const content = `<div class="home-hero">
 <div class="cmt">&lt;!-- „Zápisky z bojového pole“ — notes from the battlefield --&gt;</div>
 <h1 id="sharepoint-vault">SharePoint<b>Vault</b><span class="cur" aria-hidden="true"></span></h1>
-<p class="tag">Field-tested scripts, hard-won gotchas and guides for SharePoint professionals. No marketing, no doc rewrites — only things that <em>survived contact with production</em>.</p>
-<div class="chips"><span><b>${n('gotchas')}</b> gotchas in ${gotchaCats} areas</span><span><b>${extras.nMsgs}</b> exact error messages</span><span><b>${pages.filter((p) => p.kind === 'script').length}</b> scripts</span><span><b>${n('guides')}</b> guides</span><span><b>${n('snippets')}</b> snippets</span><span>MIT</span></div>
-<div class="ctas"><a class="pri" href="/start/">⇢ Start here</a><a href="/errors">⚠ Paste an error</a><a href="#" id="sv-random">⚄ Random gotcha</a><a href="${GH}" target="_blank" rel="noopener">★ Star on GitHub</a></div>
+<p class="tag">${T.tag}</p>
+<div class="chips">${T.chips({ gotchas: n('gotchas'), areas: gotchaCats, msgs: extras.nMsgs, scripts: pages.filter((p) => p.kind === 'script').length, guides: n('guides'), snippets: n('snippets') }).map(([c, t]) => `<span><b>${c}</b> ${t}</span>`).join('')}<span>MIT</span></div>
+<div class="ctas"><a class="pri" href="/start/">⇢ ${T.start}</a><a href="/errors">⚠ ${T.paste}</a><a href="#" id="sv-random">⚄ ${T.random}</a><a href="${GH}" target="_blank" rel="noopener">★ ${T.star}</a></div>
 </div>
 <div class="home-grid">
-  <div class="panel"><div class="ph"><span class="prompt">❯</span><b>Find-Error</b><span class="r">${extras.nMsgs} messages · ${extras.nStatus} status codes</span></div>
-    <div class="pb"><input class="fe-in" id="fe" type="search" autocomplete="off" placeholder="412, list view threshold, access denied…" aria-label="Type an error message or a status code"><div class="fe-res" id="fe-res"><span class="none">Type a status code or a few words of the error you got.</span></div></div></div>
+  <div class="panel"><div class="ph"><span class="prompt">❯</span><b>Find-Error</b><span class="r">${extras.nMsgs} ${T.codes}${extras.nStatus}${T.codes2}</span></div>
+    <div class="pb"><input class="fe-in" id="fe" type="search" autocomplete="off" placeholder="412, list view threshold, access denied…" aria-label="Type an error message or a status code"><div class="fe-res" id="fe-res"><span class="none">${T.type}</span></div></div></div>
+  ${mt.panel(L)}
+${col ? `<div class="paths">${col.paths.map((x, i) => { const tr = T.paths && T.paths[x.slug]; return `<a class="path" href="/start/${x.slug}"><span class="n">${T.path} 0${i + 1} · ${x.items.length} ${T.reads}</span><span class="t">${esc(tr ? tr[0] : x.title)}</span><span class="s">${esc(tr ? tr[1] : x.intro.split(/(?<=\.)\s/)[0])}</span></a>`; }).join('')}</div>` : ''}
+  ${gp ? `<div class="panel"><div class="ph"><span class="prompt">❯</span><b>Get-Gotcha -OfTheWeek</b><span class="r">${esc(gp.rel.split('/')[1])}</span></div><div class="pb gw"><a class="gt" href="${gp.url}">${esc(gotw[L].title)}</a><p>${esc(gotw[L].text)}</p>${mt.of(gp).map((m) => `<a class="sv-tag" href="${m.url}" data-until="${m.endIso}">◷ ${T.live}${day(m.date)}</a>`).join('')}</div></div>` : ''}
   <div class="panel"><div class="ph"><span class="prompt">❯</span><b>git log --oneline</b><span class="r"><a href="${GH}/commits/main" target="_blank" rel="noopener" style="color:var(--soft);border:none;font-weight:400">history ↗</a></span></div>
     <div class="pb"><div class="glog">${recentCommits.map((c) => `<a href="${GH}/commit/${c.full}" target="_blank" rel="noopener"><span class="sha">${c.h}</span><span class="m">${esc(c.s)}</span><span class="w" data-iso="${c.d}">${c.d.slice(0, 10)}</span></a>`).join('')}</div>
-    <div class="spark" title="commits per week">${weekly.map((w) => `<i style="height:${Math.round((w / maxW) * 100)}%"></i>`).join('')}</div><div class="spark-l">${totalW} commits in the last 26 weeks</div></div></div>
+    <div class="spark" title="commits per week">${weekly.map((w) => `<i style="height:${Math.round((w / maxW) * 100)}%"></i>`).join('')}</div><div class="spark-l">${totalW} ${T.commits}</div></div></div>
 </div>
-${col ? `<div class="paths">${col.paths.map((x, i) => `<a class="path" href="/start/${x.slug}"><span class="n">PATH 0${i + 1} · ${x.items.length} READS</span><span class="t">${esc(x.title)}</span><span class="s">${esc(clip(x.intro, 110))}</span></a>`).join('')}</div>` : ''}
 <div class="home-readme">
-${r.html}
+${readmeHtml}
 </div>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -969,44 +1041,47 @@ document.addEventListener('DOMContentLoaded', function () {
   function load() { if (errs) { return Promise.resolve(errs); } return fetch('/errors.json').then(function (r) { return r.ok ? r.json() : []; }).then(function (j) { errs = j; return j; }).catch(function () { return []; }); }
   function show() {
     var q = fe.value.trim().toLowerCase();
-    if (!q) { out.innerHTML = '<span class="none">Type a status code or a few words of the error you got.</span>'; return; }
+    if (!q) { out.innerHTML = '<span class="none">${T.type}</span>'; return; }
     load().then(function (list) {
+      if (fe.value.trim().toLowerCase() !== q) { return; } /* a later keystroke already answered */
       var words = q.split(/\\s+/), hits = list.filter(function (e) { var h = (e.m + ' ' + (e.s || '')).toLowerCase(); return words.every(function (w) { return h.indexOf(w) > -1; }); });
       if (/^\\d{3}$/.test(q)) { hits = hits.filter(function (e) { return String(e.s) === q; }).concat(hits.filter(function (e) { return String(e.s) !== q; })); }
       out.innerHTML = hits.length
-        ? hits.slice(0, 5).map(function (e) { return '<a href="' + esc(e.u) + '"><span class="code">' + (e.s || '·') + '</span><span class="msg">' + esc(e.m) + '</span></a>'; }).join('') + (hits.length > 5 ? '<a href="/errors" style="color:var(--soft)"><span class="code"></span><span class="msg">… ' + (hits.length - 5) + ' more in the error lookup</span></a>' : '')
-        : (/^\\d{3}$/.test(q) ? '<a href="/errors/http-' + q + '"><span class="code">' + q + '</span><span class="msg">all known causes of HTTP ' + q + ' →</span></a>' : '<span class="none">Nothing yet for that. Try fewer words, or the <a href="/search?q=' + encodeURIComponent(q) + '">full-text search</a>.</span>');
+        ? hits.slice(0, 5).map(function (e) { return '<a href="' + esc(e.u) + '"><span class="code">' + (e.s || '·') + '</span><span class="msg">' + esc(e.m) + '</span></a>'; }).join('') + (hits.length > 5 ? '<a href="/errors" style="color:var(--soft)"><span class="code"></span><span class="msg">… ' + (hits.length - 5) + '${T.more}</span></a>' : '')
+        : (${JSON.stringify(httpCodes)}.indexOf(q) > -1 ? '<a href="/errors/http-' + q + '"><span class="code">' + q + '</span><span class="msg">${T.causes}' + q + ' →</span></a>' : '<span class="none">${T.none}<a href="/search?q=' + encodeURIComponent(q) + '">${T.full}</a>.</span>');
     });
   }
   if (fe) { fe.addEventListener('input', show); fe.addEventListener('focus', load); }
   /* random gotcha */
   var rnd = d.getElementById('sv-random');
   if (rnd) { rnd.addEventListener('click', function (e) { e.preventDefault(); fetch('/pages.json').then(function (r) { return r.json(); }).then(function (list) { var g = list.filter(function (x) { return x.k === 'gotchas' && !/\\/$/.test(x.u); }); if (g.length) { location.href = g[Math.floor(Math.random() * g.length)].u; } }); }); }
-  /* most read this week: own endpoint + titles from /pages.json */
+  /* most read in the last 30 days: own endpoint + titles from /pages.json */
   var API = '${API}', mr = d.getElementById('sv-popular');
   if (mr) {
     if (!API) { mr.parentNode.parentNode.removeChild(mr.parentNode); return; }
     Promise.all([
-      fetch(API + '/stats?days=7').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+      fetch(API + '/stats?days=30').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
       fetch('/pages.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (res) {
       var st = res[0], idx = {}, html = '', k = 0;
       (res[1] || []).forEach(function (x) { idx[x.u] = x; });
-      if (st && st.pages) { for (var i = 0; i < st.pages.length && k < 5; i++) { var pg = idx[st.pages[i].path]; if (!pg || /\\/$/.test(pg.u) || pg.u === '/full-index') { continue; } k++; html += '<a class="it" href="' + pg.u + '">' + esc(pg.t) + '<small>' + esc(pg.u.split('/').slice(1, -1).join('/')) + ' · <span class="hl">' + st.pages[i].views + '×</span></small></a>'; } }
-      mr.innerHTML = k >= 3 ? html : '<span class="it" style="color:var(--dim)">still counting — check back in a few days</span>';
+      if (st && st.pages) { for (var i = 0; i < st.pages.length && k < 5; i++) { var pg = idx[st.pages[i].path]; if (!pg || /\\/$/.test(pg.u) || pg.u === '/full-index') { continue; } k++; html += '<a class="it" href="' + pg.u + '">' + esc(pg.t) + '<small>' + esc(pg.u.split('/').slice(1, -1).join('/')) + (st.pages[i].views >= 10 ? ' · <span class="hl">' + st.pages[i].views + '×</span>' : '') + '</small></a>'; } }
+      mr.innerHTML = k >= 3 ? html : '<span class="it" style="color:var(--dim)">${T.counting}</span>';
     });
   }
 });
 </script>`;
-  const side = `<div class="grp"><div class="ide-h"><span>Most read · 7 days</span></div><div id="sv-popular"><span class="it" style="color:var(--dim)">…</span></div></div>
-<div class="grp"><div class="ide-h"><span>New this week</span><span style="color:var(--accent)">+${fresh.length}</span></div>${fresh.slice(0, 5).map((p) => `<a class="it" href="${p.url}">${esc(shortTitle(p))}<small>${esc(posix.dirname(p.rel))} · added ${esc(fmtDay(gitAdded[p.rel]))}</small></a>`).join('') || '<span class="it" style="color:var(--dim)">quiet week on the battlefield</span>'}${fresh.length > 5 ? `<a class="it" href="/whats-new" style="color:var(--accent)">all new articles →</a>` : ''}</div>
-<div class="grp"><div class="ide-h"><span>Start here</span></div><a class="it" href="/start/">Reading paths by role<small>admin · spfx · graph</small></a><a class="it" href="/errors">Error lookup<small>${extras.nMsgs} messages · ${extras.nStatus} status codes</small></a><a class="it" href="/tags/">Browse by tag<small>${tagPages.length} topics</small></a></div>`;
-  writeFileSync(join(OUT, 'index.html'), layout({
-    url: '/', rel: 'README.md', tab: 'README.md',
-    title: 'SharePoint Vault — field-tested scripts, gotchas and guides for SharePoint professionals',
-    description: 'Zápisky z bojového pole — notes from the battlefield. Field-tested PowerShell scripts, hard-won gotchas and guides for SharePoint professionals. Maintained by the EasyPortal 365 team.',
-    lang: 'en', ogType: 'website', content, side,
-    ld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'SharePoint Vault', url: SITE + '/', publisher: PUBLISHER, potentialAction: { '@type': 'SearchAction', target: `${SITE}/search?q={query}`, 'query-input': 'required name=query' } }],
+  const side = `<div class="grp"><div class="ide-h"><span>${T.popular}</span></div><div id="sv-popular"><span class="it" style="color:var(--dim)">…</span></div></div>
+<div class="grp"><div class="ide-h"><span>${T.fresh}</span><span style="color:var(--accent)">+${fresh.length}</span></div>${fresh.slice(0, 5).map((p) => `<a class="it" href="${p.url}">${esc(shortTitle(p))}<small>${esc(posix.dirname(p.rel))} · ${T.added}${esc(day(gitAdded[p.rel]))}</small></a>`).join('') || `<span class="it" style="color:var(--dim)">${T.quiet}</span>`}${fresh.length > 5 ? `<a class="it" href="/whats-new" style="color:var(--accent)">${T.allNew}</a>` : ''}</div>
+<div class="grp"><div class="ide-h"><span>${T.side[0]}</span></div><a class="it" href="/start/">${T.side[1]}<small>admin · spfx · graph</small></a><a class="it" href="/errors">${T.side[2]}<small>${extras.nMsgs} ${T.codes}${extras.nStatus}${T.codes2}</small></a><a class="it" href="/tags/">${T.side[3]}<small>${tagPages.length} ${T.side[4]}</small></a></div>`;
+  const dst = join(OUT, outFile(T.url));
+  mkdirSync(dirname(dst), { recursive: true });
+  writeFileSync(dst, layout({
+    url: T.url, rel: T.rel, tab: T.rel, title: T.title, description: T.description,
+    tabs: ['en', 'cs'].map((k) => (k === L ? `<span class="ide-tab on">${tabIcon(HOME[k].rel)} ${HOME[k].rel}</span>` : `<a class="ide-tab" href="${HOME[k].url}">${tabIcon(HOME[k].rel)} ${HOME[k].rel}</a>`)).join(''),
+    alts: `  <link rel="alternate" hreflang="en" href="${SITE}/">\n  <link rel="alternate" hreflang="cs" href="${SITE}/cs/">\n  <link rel="alternate" hreflang="x-default" href="${SITE}/">\n`,
+    lang: L, ogType: 'website', content, side,
+    ld: L !== 'en' ? [] : [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'SharePoint Vault', url: SITE + '/', publisher: PUBLISHER, potentialAction: { '@type': 'SearchAction', target: `${SITE}/search?q={query}`, 'query-input': 'required name=query' } }],
   }));
 }
 
@@ -1023,7 +1098,7 @@ writeFileSync(join(OUT, 'og-manifest.json'), JSON.stringify(pages.filter((p) => 
 // plain Markdown (or the raw script) at its repo path, linked from <link rel="alternate">.
 {
   const md = (p) => `/${p.rel.split('/').map(encodeURIComponent).join('/')}`;
-  const groups = [['gotchas', 'Gotchas — symptom → cause → fix'], ['guides', 'Guides'], ['scripts', 'PowerShell scripts'], ['snippets', 'Snippets'], ['course', 'Course (Czech)'], ['talks', 'Talks'], ['resources', 'Resources']];
+  const groups = [['gotchas', 'Gotchas — symptom → cause → fix'], ['guides', 'Guides'], ['scripts', 'PowerShell scripts'], ['snippets', 'Snippets'], ['meetups', 'SharePoint v pět: community meet-ups (Czech)'], ['course', 'Course (Czech)'], ['talks', 'Talks'], ['resources', 'Resources']];
   const body = groups.map(([s, label]) => {
     const list = pages.filter((p) => p.kind !== 'index' && p.rel.startsWith(s + '/')).sort((a, b) => a.rel.localeCompare(b.rel));
     if (!list.length) return '';
@@ -1044,7 +1119,7 @@ ${body}`);
 // sitemap, robots, 404
 const lastmod = (p) => (gitDate[p.rel] || (p.data && p.data['last-reviewed']) || '').slice(0, 10);
 const newest = Object.values(gitDate).sort().pop() || '';
-const urls = [{ loc: SITE + '/', lastmod: (gitDate['README.md'] || '').slice(0, 10) }, ...pages.map((p) => ({ loc: SITE + p.url, lastmod: lastmod(p) })),
+const urls = [{ loc: SITE + '/', lastmod: (gitDate['README.md'] || '').slice(0, 10) }, { loc: SITE + '/cs/', lastmod: (gitDate['README.cs.md'] || '').slice(0, 10) }, ...pages.map((p) => ({ loc: SITE + p.url, lastmod: lastmod(p) })),
   ...extraUrls.map((u) => ({ loc: SITE + u, lastmod: newest.slice(0, 10) }))];
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

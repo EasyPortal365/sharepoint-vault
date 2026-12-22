@@ -508,6 +508,10 @@ Every single thing in the vault, on one page. Section names link to folder READM
   - [07 · Zálohování a obnova](course/07-zalohovani-obnova.md) — Versioning and what it costs in storage, recycle bins (93 days), Microsoft 365 Backup, third-party tools
   - [08 · SharePoint reporting](course/08-reporting.md) — Admin Center reports, usage, Microsoft Purview auditing, alert policies
   - [09 · PowerShell](course/09-powershell.md) — SPO Management Shell + PnP PowerShell, admin/reporting scripts (storage, guests, duplicates, long URLs, provisioning)
+- 🗓️ **[meetups/](meetups/)** — *SharePoint v pět*, community meet-up in Brno and on Teams (CZ)
+  - [Weby, huby a logická struktura](meetups/2027-01-21-weby-a-huby.md) — Meet-up 1: how to lay out SharePoint so that it is not a maze three years from now – sites, hubs, navigation and a flat structure
+  - [Oprávnění v SharePointu Online](meetups/2027-02-04-opravneni.md) — Meet-up 2: where permissions are inherited and where they are not, what sharing links really do, and how to find out who can see what
+  - [Limity SharePointu Online v praxi](meetups/2027-02-18-limity.md) — Meet-up 3: the limits every larger SharePoint runs into sooner or later, and how to plan for them at design time
 - 🎤 **[talks/](talks/)** — slide decks from public talks and conferences (CZ)
   - [Zápisky z bojového pole — 20 let se SharePointem](/talks/zapisky-z-bojoveho-pole-20-let-se-sharepointem.pdf ':ignore :target=_blank') — 22 slides of war stories as *symptom → cause → lesson*: the myths that persist, where permissions are lost, security without varnish · WUG Days 2026, Brno
   - [SharePoint jako znalostní platforma pro firemní AI](/talks/sharepoint-jako-znalostni-platforma-pro-firemni-ai.pdf ':ignore :target=_blank') — 25 slides on what to do before buying Copilot licences; AI amplifies your content's current state rather than improving it · WUG Days 2026, Brno

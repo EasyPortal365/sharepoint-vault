@@ -4,7 +4,7 @@
 //   what's new (/whats-new) and the Atom feed of new articles (/feed.xml).
 // Curated data lives in _data/errors.json and _data/collections.json; the build
 // fails when they point at an article that does not exist.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const STATUS_NAMES = { 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 406: 'Not Acceptable', 409: 'Conflict', 412: 'Precondition Failed', 413: 'Payload Too Large', 414: 'URI Too Long', 423: 'Locked', 429: 'Too Many Requests', 500: 'Internal Server Error', 502: 'Bad Gateway', 503: 'Service Unavailable', 504: 'Gateway Timeout' };
@@ -152,17 +152,21 @@ ${list(x.items, x.url)}
 <ul class="sv-cards">${col.top.map((x) => tile({ ...x, url: `/top/${x.slug}` })).join('')}</ul>`,
     });
     c.extraUrls.push('/start/');
+    // /top/ has no page of its own: the lists live on /start/.
+    mkdirSync(join(c.OUT, 'top'), { recursive: true });
+    writeFileSync(join(c.OUT, 'top/index.html'), `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Top 10 lists | SharePoint Vault</title><meta name="robots" content="noindex"><link rel="canonical" href="${c.SITE}/start/"><meta http-equiv="refresh" content="0; url=/start/#top"></head><body><a href="/start/#top">Top 10 lists</a></body></html>`);
     stats.collections = `${col.paths.length} paths, ${col.top.length} top lists`;
   }
 
   // ── what's new + Atom feed ──────────────────────────────────────────────────
-  const content = c.pages.filter((p) => p.kind !== 'index' && c.gitAdded[p.rel]);
+  // Meet-ups are announcements in Czech, not articles: they stay out of the feed.
+  const content = c.pages.filter((p) => p.kind !== 'index' && !p.rel.startsWith('meetups/') && c.gitAdded[p.rel]);
   const newest = content.slice().sort((a, b) => c.gitAdded[b.rel].localeCompare(c.gitAdded[a.rel]));
   const now = Date.now();
   const days = (iso) => (now - Date.parse(iso)) / 86400000;
   const recentNew = newest.filter((p) => days(c.gitAdded[p.rel]) <= 60);
   const recentNewSet = new Set(recentNew);
-  const updated = c.pages.filter((p) => p.kind === 'article' && !recentNewSet.has(p) && p.data['last-reviewed'] && days(p.data['last-reviewed']) <= 30)
+  const updated = c.pages.filter((p) => p.kind === 'article' && !p.rel.startsWith('meetups/') && !recentNewSet.has(p) && p.data['last-reviewed'] && days(p.data['last-reviewed']) <= 30)
     .sort((a, b) => b.data['last-reviewed'].localeCompare(a.data['last-reviewed']));
   const byMonth = new Map();
   for (const p of recentNew) {

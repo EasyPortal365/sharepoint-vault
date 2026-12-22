@@ -6,6 +6,8 @@
 
 **Field-tested scripts, hard-won lessons, and practical guides for SharePoint professionals.**
 
+**English** · [Česky](README.cs.md)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![PnP.PowerShell](https://img.shields.io/badge/PowerShell-PnP.PowerShell-5391FE?logo=powershell&logoColor=white)](https://pnp.github.io/powershell/)
@@ -37,6 +39,7 @@ It is **not** another copy of Microsoft's documentation. Everything in the vault
 | [`gotchas/`](gotchas/) | Real-world traps, documented as *symptom → cause → fix* |
 | [`guides/`](guides/) | End-to-end guides — REST API, Microsoft Graph, SPFx, search |
 | [`course/`](course/) | *SharePoint Online – administrace od A do Z* — full CZ course materials (IT Pro admin) |
+| [`meetups/`](meetups/) | *SharePoint v pět* — community meet-up on a Thursday at five, Brno and Teams (CZ): programme, reading, materials |
 | [`talks/`](talks/) | Slide decks from public talks and conferences (CZ) |
 | [`snippets/`](snippets/) | Small copy-paste fragments for daily work |
 | [`resources/`](resources/) | Curated links — tools, docs, community sources |

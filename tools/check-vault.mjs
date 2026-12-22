@@ -27,7 +27,7 @@ const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const has = (p) => existsSync(join(ROOT, p));
 
 /** Sekce, ktere v repu MUSI byt — jejich zmizeni je nalez, ne prazdny vysledek. */
-const POVINNE_SEKCE = ['scripts', 'gotchas', 'guides', 'snippets', 'talks'];
+const POVINNE_SEKCE = ['scripts', 'gotchas', 'guides', 'snippets', 'talks', 'meetups'];
 const chybejiciSekce = [];
 
 function walk(dir, filter, out = []) {
@@ -254,10 +254,24 @@ if (sidebar) for (const c of chybiV(kapitoly, sidebar)) problems.push(`_sidebar.
 const kurzReadme = has('course/README.md') ? read('course/README.md') : '';
 for (const c of chybiV(kapitoly, kurzReadme)) problems.push(`course/README.md neuvadi ${c.split('/').pop()}`);
 
+// ── 2c2. Setkani: kazde je v prehledu, v INDEX i v menu a ma cislo a datum ─
+// Z cisla a data sklada web panel nejblizsiho setkani; bez nich by soubor tise vypadl.
+const setkani = walk('meetups', (n) => n.endsWith('.md') && n !== 'README.md');
+const setkaniReadme = has('meetups/README.md') ? read('meetups/README.md') : '';
+for (const s of chybiV(setkani, setkaniReadme)) problems.push(`meetups/README.md neuvadi ${s.split('/').pop()}`);
+for (const s of chybiV(setkani, index)) problems.push(`INDEX.md neuvadi ${s.split('/').pop()}`);
+if (sidebar) for (const s of chybiV(setkani, sidebar)) problems.push(`_sidebar.md neuvadi ${s.split('/').pop()}`);
+for (const s of setkani) {
+  const t = read(s);
+  const datum = (/^date:\s*(\d{4}-\d{2}-\d{2})\s*$/m.exec(t) || [])[1];
+  if (!/^meetup:\s*\d+\s*$/m.test(t) || !datum) problems.push(`${s}: chybi meetup (cislo) nebo date (RRRR-MM-DD)`);
+  else if (!s.split('/').pop().startsWith(datum)) problems.push(`${s}: nazev souboru nezacina datem setkani ${datum}`);
+}
+
 // ── 2d. Format clanku: frontmatter + dvojjazycna bottom line ─────────────
 // Dva clanky bez frontmatteru prosly indexy i odkazy, protoze na format se
 // nic neptalo. Snippety maji vlastni format (dvouradkovy uvod), README jsou vyjimka.
-for (const f of [...gotchas, ...guides]) {
+for (const f of [...gotchas, ...guides, ...setkani]) {
   const chybi = chybiVeFormatu(read(f));
   if (chybi.length) problems.push(`${f}: chybi ${chybi.join(', ')} (format viz CONTRIBUTING.md)`);
 }
@@ -335,10 +349,11 @@ const allMd = [
   ...walk('guides', (n) => n.endsWith('.md')),
   ...walk('snippets', (n) => n.endsWith('.md')),
   ...walk('talks', (n) => n.endsWith('.md')),
+  ...walk('meetups', (n) => n.endsWith('.md')),
   ...walk('course', (n) => n.endsWith('.md')),
   ...walk('templates', (n) => n.endsWith('.md')),
   ...walk('resources', (n) => n.endsWith('.md')),
-  'README.md', 'INDEX.md', 'CONTRIBUTING.md', '_sidebar.md',
+  'README.md', 'README.cs.md', 'INDEX.md', 'CONTRIBUTING.md', '_sidebar.md',
 ].filter(has);
 
 // Odkaz uvnitr kodu neni odkaz - je to ukazka. Musi ven, jinak detektor
