@@ -1,10 +1,10 @@
 ---
 title: DateTime fields — write full ISO with a time zone, derive the day locally
 short-title: "DateTime: write full ISO, derive days locally"
-summary: No-timezone writes 400; UTC reads shift the day; read a day in the zone it was written in — including noon-UTC dates at UTC+12 to +14; a bare date in $filter is UTC midnight, so `le` drops the last day of a range
+summary: No-timezone writes 400; UTC reads shift the day; read a day in the zone it was written in — including noon-UTC dates at UTC+12 to +14; a bare date in $filter is UTC midnight, so `le` drops the last day of a range; milliseconds are dropped on save, so an exact read-back comparison fails
 tags: [rest-api, datetime, timezone]
 applies-to: SharePoint Online, SharePoint Server
-last-reviewed: 2026-11-04
+last-reviewed: 2026-12-22
 ---
 
 # DateTime fields: write full ISO with a time zone, derive the day locally
@@ -99,6 +99,27 @@ return rows.filter(r => { const d = localDay(r.EventDate); return d >= from && d
 The same applies to "overdue" checks: `DueDate lt 'today'` flags an invoice as overdue on its due date if the date was stored as local midnight. Query `lt 'tomorrow'` and compare local days in code. Test it with an item on the **last** day that has a time — sample data stored at 00:00 hides the bug.
 
 Test day logic in more than one zone, and prove the zone is real: run the calculation in a child process started with `TZ` set and assert the offset first — setting `TZ` inside Jest does nothing ([Setting `process.env.TZ` inside Jest does not change the time zone](../tooling/jest-process-env-tz-does-not-change-the-time-zone.md)).
+
+## Trap 4: milliseconds are dropped on save — an exact comparison says "someone changed it"
+
+### Symptom
+
+You write `new Date().toISOString()` (`…T10:15:42.347Z`), read the item back to check that the value is still yours — before an undo, or as an optimistic concurrency check — and the comparison says it differs, although nobody touched the item.
+
+### Cause
+
+SharePoint stores DateTime with one-second precision and returns `…T10:15:42Z`.
+
+### Fix
+
+Compare whole seconds:
+
+```ts
+const sec = (v: string): number => Math.floor(new Date(v).getTime() / 1000);
+const same = sec(written) === sec(readBack);
+```
+
+A fake service in unit tests that stores the value untouched hides this, and so does a test clock with zero milliseconds. Make the fake drop them and the clock carry some.
 
 ## Notes
 
