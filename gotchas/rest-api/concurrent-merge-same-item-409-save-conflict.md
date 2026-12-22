@@ -4,7 +4,7 @@ short-title: "Concurrent MERGE to one item: 409"
 summary: "`IF-MATCH: *` only switches off the ETag check (412); SharePoint still refuses a second save of the same item while the first is in flight with 409 Save Conflict. Queue writes per item (`list#id`), retry 409 briefly, never retry 412, and do not let a state-carrying write fail silently"
 tags: [rest-api, lists, concurrency, etag, merge, spfx]
 applies-to: SharePoint Online REST (MERGE / PATCH on list items from SPFx or any client)
-last-reviewed: 2026-11-08
+last-reviewed: 2026-12-22
 ---
 
 # Two MERGEs to the same list item at once: the second one fails with 409 Save Conflict even with IF-MATCH: * – and a fire-and-forget write just disappears
@@ -58,6 +58,14 @@ queueItemWrite(`${listUrl}#${itemId}`, () => merge(listUrl, itemId, fields));
 - **Key by item**, not by list: writes to different items should still run in parallel.
 - **Retry only 409.** A 412 means a real competing change; retrying with `*` would overwrite it.
 - **Return a result to the caller** for writes that hold state the user sees (a toggle, a choice) and tell the user when it was not saved, instead of a silent `void`.
+
+## Two browser tabs: read back before you retry
+
+A queue only helps inside one page. When two tabs (or two admins) run the same idempotent job and both record its result on one item – a schema version, a "last run" marker – the losing tab gets a 409 although the right value is already stored. Do not show that as an error. After a 409, read the item again (bypassing the browser cache):
+
+- stored version is the same or higher: done, do not write (never overwrite a higher version with a lower one),
+- stored version is lower: write again, with a small limit on attempts,
+- the item cannot be read: report the error. "Unknown" is not "saved".
 
 ## Where else to look
 
