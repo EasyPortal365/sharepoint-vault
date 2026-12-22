@@ -1,0 +1,3 @@
+# One index for the whole site. Without this Pagefind builds a separate index per <html lang>,
+# and the Czech pages (course/, meetups/) are never found from the English search page.
+force_language: en
