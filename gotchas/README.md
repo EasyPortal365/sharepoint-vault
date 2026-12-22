@@ -139,6 +139,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Indexed filter with > 5,000 matches still throttles](lists/indexed-filter-with-over-5000-matches-still-throttles.md) | Paging and a small `$top` don't help; read a growing list in `Id` windows of 5,000 — measured A/B on a 5,100-item list |
 | [`setValue` skips fields missing from the view](lists/setvalue-writes-only-fields-present-in-the-view.md) | A formatter button updates the visible fields, silently ignores the others and still says "Updated"; add them to every view |
 | [List web part ignores `ColumnWidth`](lists/list-web-part-ignores-view-column-width.md) | Widths stored in the view apply on the list page but not in the List web part, so buttons get cut off; a rowFormatter adapts |
+| [Links to `.md` files open the split editor, not a reading view](lists/markdown-file-link-opens-the-split-editor.md) | SharePoint renders Markdown natively, but a plain file link shows source and preview side by side; embed.aspx with UniqueId shows only the rendered text |
 
 ### permissions/
 

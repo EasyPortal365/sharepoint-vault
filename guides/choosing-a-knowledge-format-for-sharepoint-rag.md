@@ -4,7 +4,7 @@ short-title: Choosing a knowledge format for RAG
 summary: Markdown vs DOCX vs site pages vs list items — extraction quality, token economics, and the author-here-publish-Markdown pattern
 tags: [search, rag, files, markdown, architecture]
 applies-to: SharePoint Online
-last-reviewed: 2026-09-24
+last-reviewed: 2026-12-22
 ---
 
 # Markdown vs DOCX vs site pages: choosing a knowledge format for RAG on SharePoint
@@ -59,7 +59,7 @@ And the discovery half works too — with an asterisk worth knowing about. The o
 
 Metadata still pays off — not as a workaround, but as quality: rich Title/description/keyword columns lift ranking and give a reader a cheap high-signal snippet without re-reading the file.
 
-Markdown's real weakness in M365 is authoring: there's no first-class browser editor, so either your authors are comfortable in VS Code/Typora-land, or an app generates the files (see below).
+Markdown's weak spot in M365 used to be authoring. Since spring 2026 SharePoint and OneDrive have a built-in browser editor with a live preview, but authors still write Markdown source, so for most business users Word or an app that generates the files (see below) remains easier. Mind that [a plain link to the file opens that editor](../gotchas/lists/markdown-file-link-opens-the-split-editor.md), not a reading view.
 
 ### List items — fine for apps, invisible to document pipelines
 
