@@ -137,6 +137,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Clearing a field leaves it in older versions](lists/clearing-a-field-leaves-the-value-in-older-versions.md) | On a list with versioning, setting a field to null only adds a new version; anyone who can read the item reads the old value from `items(id)/versions`. Deleting the old version with `versions(<VersionId>)/DeleteObject()` removes it for good — it does not go to the recycle bin |
 | [Word shows old column names after a rename](lists/word-shows-old-column-names-after-rename.md) | The library and the downloaded file already carry the new names; Word desktop shows the schema of the copy it had open — reopen before you touch content types |
 | [Indexed filter with > 5,000 matches still throttles](lists/indexed-filter-with-over-5000-matches-still-throttles.md) | Paging and a small `$top` don't help; read a growing list in `Id` windows of 5,000 — measured A/B on a 5,100-item list |
+| [`setValue` skips fields missing from the view](lists/setvalue-writes-only-fields-present-in-the-view.md) | A formatter button updates the visible fields, silently ignores the others and still says "Updated"; add them to every view |
 
 ### permissions/
 

@@ -4,7 +4,7 @@ short-title: Non-web protocol in `href` drops the whole element
 summary: "`ms-word:` in a formatter link removes the element with all children, per item, no error; open-in-app = `openContextMenu`"
 tags: [lists, column-formatting, view-formatting, security]
 applies-to: SharePoint Online
-last-reviewed: 2026-07-26
+last-reviewed: 2026-12-22
 ---
 
 # A non-web protocol in a formatter `href` silently drops the whole element
@@ -52,6 +52,20 @@ Keep real links strictly on web URLs — open in browser and download are safe:
 ```jsonc
 { "elmType": "a", "attributes": { "href": "[$FileRef]", "target": "_blank" } }
 { "elmType": "a", "attributes": { "href": "=[$FileRef] + '?download=1'" } }
+```
+
+## The same trap with a relative URL and a colon in the data
+
+A perfectly ordinary server-relative link is dropped too when the item value appended to it contains a colon:
+
+```jsonc
+"href": "='/sites/project/Lists/Comments/AllItems.aspx?FilterField1=Chapter&FilterType1=Lookup&FilterValue1=' + [$Title]"
+```
+
+Rows titled `A01 Roles` render, rows titled `A05 Rules: approval and review` lose the whole cell, including the buttons next to the link. `encodeURIComponent()` is not a formatting function — using it makes the entire expression come out as literal text, and the link leads to a 404. Encode the offending characters by hand:
+
+```jsonc
+"... + replaceAll(replaceAll([$Title], '&', '%26'), ':', '%3A')"
 ```
 
 ## Notes
