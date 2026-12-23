@@ -104,6 +104,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [A Hyperlink (URL) column cannot be used in `$filter`](rest-api/url-field-cannot-be-used-in-filter.md) | `$filter=MyLink eq '…'` on a Hyperlink column returns HTTP 400 "field of type URL cannot be used in the query filter expression" (measured); for a duplicate check store a normalized copy in a single-line text column (indexable), or read with `$select` and compare in code on small lists |
 | [File open in Word blocks item updates (423)](rest-api/file-open-in-word-blocks-item-updates-with-423.md) | PATCH and ValidateUpdateListItem both fail with `423 -2147018894` while Word holds the file; `File/LockedByUser` tells you who, before anything is written |
 | [Retention blocks deleting a non-empty folder](rest-api/retention-policy-blocks-deleting-a-non-empty-folder.md) | `folder/recycle()` returns `500 -2130575223` on sites under a Purview retention policy; recycle files one by one, then empty folders bottom-up |
+| [Required check-out: `CheckIn` never leaves SPFx, name collision answers 423](rest-api/checkin-never-sent-and-423-on-forced-checkout.md) | A bodyless POST (`CheckIn`, `CheckOut`, `Publish`) with an empty `OData-Version` and no `Content-Type` throws inside `SPHttpClient`; and `AddUsingPath(Overwrite=false)` over a free file returns 423 “is not checked out” — decide by the file's state, not by the status |
 
 ### lists/
 
