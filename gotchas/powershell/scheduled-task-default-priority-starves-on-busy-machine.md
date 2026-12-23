@@ -1,7 +1,7 @@
 ---
 title: A scheduled script crawls on a busy machine because Task Scheduler runs it below normal priority
 short-title: "Scheduled task default priority 7 = below normal: a one-minute script never finishes"
-summary: "Task Scheduler starts actions at priority 7 (BELOW_NORMAL) unless told otherwise, and child processes inherit it; on a machine at 100% CPU every process start took over a minute – register the task with `-Priority 5`"
+summary: "Task Scheduler starts actions at priority 7 (BELOW_NORMAL) unless told otherwise, and child processes inherit it; on a machine at 100% CPU a script waited 108 seconds for its first child process – register the task with `-Priority 5`"
 tags: [powershell, task-scheduler, windows, automation, performance]
 applies-to: Windows Task Scheduler, ScheduledTasks module (New-ScheduledTaskSettingsSet), Windows 11 and Windows Server
 last-reviewed: 2026-12-23
@@ -40,7 +40,7 @@ The two runs followed each other within minutes, so the load was similar but not
 | 7, 8 | `BELOW_NORMAL_PRIORITY_CLASS` |
 | 9, 10 | `IDLE_PRIORITY_CLASS` |
 
-The value also [affects memory priority](https://learn.microsoft.com/en-us/windows/win32/api/taskschd/nf-taskschd-itasksettings-put_priority). A new process inherits a below-normal class from the process that starts it, so a script that shells out to `git`, `node` or another PowerShell pays the price at every step.
+Priority 7 also means [low I/O priority and low memory priority](https://learn.microsoft.com/en-us/windows/win32/taskschd/taskschedulerschema-priority-settingstype-element#remarks); 5 brings normal I/O and a memory priority one step below normal. A new process inherits a below-normal class from the process that starts it, so a script that shells out to `git`, `node` or another PowerShell pays the price at every step.
 
 ## Fix
 
@@ -57,7 +57,7 @@ $task.Settings.Priority = 5
 Set-ScheduledTask -InputObject $task
 ```
 
-Raising it to 5 needs no elevation for a task you own and does not change what the script may do.
+Registering a task with priority 5 under your own account worked from a session that was not elevated. Priority does not change what the script may do.
 
 ## Check it
 
