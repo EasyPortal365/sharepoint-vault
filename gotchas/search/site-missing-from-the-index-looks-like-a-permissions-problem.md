@@ -21,7 +21,7 @@ It reads as a permissions failure. It is not: the same user can open every one o
 
 ## Cause
 
-The site is not in the search index. Not blocked, not trimmed — absent. (One case *is* trimmed and looks the same, see [the exception](#the-exception-a-group-owner-who-is-not-a-member) below.)
+The site is not in the search index. Not blocked, not trimmed — absent. (One case *is* trimmed and looks the same, see the exception below.)
 
 This happens more often than people expect, including on sites that are weeks old, have `NoCrawl = false` everywhere, and are used daily. Search-backed features have no way to distinguish "the index has nothing for this path" from "there is nothing here", so they report the latter.
 
