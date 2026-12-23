@@ -51,5 +51,5 @@ Measured on 43 sites: the result matched reading the members of every group on a
   GET /_api/web/lists?$select=Id,Title,RoleAssignments/PrincipalId,RoleAssignments/RoleDefinitionBindings/BasePermissions&$expand=RoleAssignments,RoleAssignments/RoleDefinitionBindings&$filter=HasUniqueRoleAssignments eq true and Hidden eq false&$top=500
   ```
 
-  Compare `PrincipalId` with the claim's `Id` and its group ids. Measured on 98 lists across 29 sites: identical to 98 separate requests, median 261 ms, largest response 18 kB for 16 lists.
+  Compare `PrincipalId` with the claim's `Id` and its group ids. Measured on 98 lists across 29 sites: identical to 98 separate requests, median 261 ms, largest response 18 kB for 16 lists. The request returns 403 as a whole when the account may not read permissions on even one of the visible lists, and the answer for the site itself does not predict it: with an account that manages only some sites, the two disagreed on 4 of 32 sites, in both directions. Treat 403 as unknown.
 - **An Entra ID group containing every employee looks like any other group.** Adding `or PrincipalType eq 4` to the filter in step 2 returns those groups in the same request; how many people they hold is a separate question for Microsoft Graph.
