@@ -45,4 +45,11 @@ Measured on 43 sites: the result matched reading the members of every group on a
 - **Don't report it as external exposure.** *Everyone except external users* opens a site to the whole company, not to guests. Only the *Everyone* claim can include guests, depending on the tenant's `ShowEveryoneClaim` setting. See [Grant the Everyone claim to external users](https://learn.microsoft.com/troubleshoot/microsoft-365/admin/access-management/grant-everyone-claim-to-external-users).
 - **Treat a failed request as unknown, not as "no".** A closed-looking site is the dangerous answer.
 - **For a public team, change the privacy instead of removing the claim.** After the Microsoft 365 group is switched to private, SharePoint removes the claim from Members itself. See [Default SharePoint groups](https://learn.microsoft.com/sharepoint/default-sharepoint-groups).
-- This covers the site's own permissions. A library with unique permissions has its own role assignments, and an Entra ID group containing every employee looks like any other group.
+- **Lists with unique permissions need a second request, but only one per site.** Expand the role assignments on the list collection instead of asking each list:
+
+  ```
+  GET /_api/web/lists?$select=Id,Title,RoleAssignments/PrincipalId,RoleAssignments/RoleDefinitionBindings/BasePermissions&$expand=RoleAssignments,RoleAssignments/RoleDefinitionBindings&$filter=HasUniqueRoleAssignments eq true and Hidden eq false&$top=500
+  ```
+
+  Compare `PrincipalId` with the claim's `Id` and its group ids. Measured on 98 lists across 29 sites: identical to 98 separate requests, median 261 ms, largest response 18 kB for 16 lists.
+- **An Entra ID group containing every employee looks like any other group.** Adding `or PrincipalType eq 4` to the filter in step 2 returns those groups in the same request; how many people they hold is a separate question for Microsoft Graph.
