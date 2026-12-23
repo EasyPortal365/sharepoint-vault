@@ -1,6 +1,17 @@
 {
   "series": "60-Second Vault",
   "channel": "https://www.youtube.com/@EasyPortal365",
-  "playlist": "",
-  "episodes": []
+  "playlist": "https://www.youtube.com/playlist?list=PLbGCN_RBu0YA",
+  "episodes": [
+    {
+      "n": 1,
+      "publishAt": "2026-12-23T15:00:00+01:00",
+      "youtube": "JQkABmoZuBQ",
+      "title": "You edited one column. SharePoint counted the whole file again.",
+      "summary": "Three edits to a single column turned a 1 MB file into 4 MB of counted storage. How to set version limits, and how to trim the versions you already have.",
+      "seconds": 57,
+      "poster": "assets/videos/01-versions.jpg",
+      "article": "gotchas/lists/a-version-is-a-full-copy-not-a-delta.md"
+    }
+  ]
 }
