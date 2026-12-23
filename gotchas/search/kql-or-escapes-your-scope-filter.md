@@ -65,7 +65,8 @@ second site behaved the same way.
 Microsoft's KQL reference says that a space between different properties is "the same as using the
 **AND** Boolean operator" and doesn't describe precedence, so treat this as observed behavior, not a
 contract. An earlier version of this article claimed that the version with spaces leaks. It didn't
-in this test.
+in this test. All queries went through `querytext` in the Search REST API; `querytemplate` and
+Microsoft Graph search were not measured.
 
 ## Fix
 

@@ -50,7 +50,7 @@ A list item version is a full copy of every field at that moment (see [A version
 
 ## What this does not prove
 
-The recycle bin was measured only for the REST call above. The browser behavior comes from Microsoft's documentation, not from this test.
+The recycle bin was measured only for the REST call above. The browser behavior comes from Microsoft's documentation, not from this test. The same page says a retention setting or an eDiscovery hold always wins over a deletion, so on such a site check that the version is really gone.
 
 The measurement ran as a site collection administrator. That a reader of the item can open its versions follows from versions inheriting the item's permission. It was not re-measured under a read-only account. Retention policies and holds (Purview) keep their own copy in the Preservation Hold Library, and deleting a version does not touch that copy.
 
