@@ -10,6 +10,20 @@
     show. Setting the default to View does not stop anyone granting Edit
     deliberately; it stops Edit being the accident.
 
+    What this covers in the new Share dialog (rolled out in late 2026):
+
+      Add people   Yes. The dialog reads the same default, so Edit still
+                   shows up as "Can edit" next to the name. Checked in the
+                   live dialog in December 2026 on a tenant set to Edit.
+      Hero link    No. Each file or folder now has one main link with its
+                   own permission. It starts at "Can view", and Microsoft
+                   documents that administrators cannot change that. Its
+                   audience is a different setting, DefaultMainLinkScope.
+      Other links  Links created before the new dialog keep working and
+                   keep the permission they had.
+
+    Source: https://learn.microsoft.com/sharepoint/shareable-links-anyone-specific-people-organization
+
     This script sets DefaultLinkPermission. It supports -WhatIf and
     -Confirm; run it with -WhatIf first, always.
 
@@ -95,6 +109,9 @@
                      Set-SPOSite -Identity $_.Url -DefaultLinkPermission $_.DefaultLinkPermissionBefore
                  }
 
+    Watch    : Set-SPOSite also has the newer DefaultShareLinkRole, and the
+               cmdlet help says it will replace DefaultLinkPermission. The
+               old name is still documented; check it before you automate.
     Caveat   : This changes the default only. Existing links keep the
                permission they were created with, so lowering the default
                does not narrow anything already shared - audit those
