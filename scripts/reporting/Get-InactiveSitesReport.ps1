@@ -15,9 +15,12 @@
 
     Caveat about LastContentModifiedDate: it moves for service-side changes
     too (retention processing, ownership changes, Teams provisioning), so a
-    recent date is weak evidence that a human is using the site. Treat it as
-    an upper bound on inactivity and confirm with usage reports before
-    deleting anything.
+    recent date is weak evidence that a human is using the site. A site can
+    say "today" although the last person edited something months ago, and
+    then it is missing from this report. For a closer look at one site read
+    LastItemUserModifiedDate of the web, which is meant to leave system
+    changes out: Get-PnPWeb -Includes LastItemUserModifiedDate
+    Confirm with usage reports before deleting anything.
 
 .PARAMETER TenantAdminUrl
     URL of the SharePoint admin center, e.g. https://contoso-admin.sharepoint.com

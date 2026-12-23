@@ -261,7 +261,7 @@ $Duplicates | Export-Csv -Path $ReportOutput -NoTypeInformation
 
 ### Identifikace obsahu s cestou delší než 400 znaků
 
-SharePoint má limit délky URL; příliš dlouhé cesty způsobují problémy. Tento skript projde weby a knihovny a najde položky přesahující limit:
+SharePoint dovolí cestu do 400 znaků včetně názvu souboru. Na počítači narazíš dřív: Průzkumník a aplikace Office zvládnou jen 260 znaků místní cesty ([limity podle Microsoftu](https://support.microsoft.com/en-us/onedrive/what-are-file-path-length-limits)). Když lidé soubory synchronizují, sniž proto `$MaxUrlLength` zhruba na 240. Tento skript projde weby a knihovny a najde položky přesahující limit:
 
 ```powershell
 # Parametry

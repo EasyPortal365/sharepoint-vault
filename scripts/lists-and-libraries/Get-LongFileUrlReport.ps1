@@ -1,14 +1,27 @@
 <#
 .SYNOPSIS
-    Finds files whose URL or name is close to (or past) SharePoint's length
-    limits - the ones that break OneDrive sync, Explorer view and downloads.
+    Finds files whose path or name is close to (or past) the length limits
+    of File Explorer, Office desktop apps and SharePoint itself.
 
 .DESCRIPTION
-    SharePoint Online allows roughly 400 characters for the full decoded
-    path of a file and 255 characters for a single file or folder name.
-    Files that sit near the limit work fine in the browser and then fail in
-    every other client: sync refuses them, "Open in Explorer" truncates,
-    and Download as ZIP silently skips them.
+    The limit people hit first is on their own computer, not in SharePoint:
+
+      260  File Explorer and Office desktop apps, full local path. Files
+           past it do not open in Word or Excel and cannot be renamed in
+           Explorer. The Windows long path policy does not help, neither of
+           them uses it.
+      400  SharePoint and OneDrive in the cloud, whole path with file name.
+      520  OneDrive sync, full local path (root folder up to 120 + 400).
+      255  A single file or folder name.
+
+    Source: https://support.microsoft.com/onedrive/what-are-file-path-length-limits
+
+    So a file can work in the browser, even sync, and still not open in
+    Word. The script cannot see the local path. It measures the URL, which
+    is a usable stand-in: "C:\Users\<name>\<organization>\<site> - <library>\"
+    replaces "https://<tenant>.sharepoint.com/sites/<site>/<library>/" and
+    both are often of similar length. A long organization name or a deep
+    OneDrive shortcut makes the local path longer.
 
     The report also flags the characters that survive in SharePoint but
     break sync clients and downstream tools: leading/trailing spaces, a
@@ -32,8 +45,9 @@
     https://pnp.github.io/powershell/articles/registerapplication.html
 
 .PARAMETER WarnAtPathLength
-    Report files whose full URL reaches this length. Default 300
-    (the hard limit is about 400 - this gives you room to act).
+    Report files whose full URL reaches this length. Default 240, just
+    under the 260 characters File Explorer and Office can handle.
+    Use 350 if you only care about the 400 character limit of SharePoint.
 
 .PARAMETER WarnAtNameLength
     Report files whose name reaches this length. Default 200 (limit 255).
@@ -58,7 +72,7 @@
           109         30 __rectSitelogo__Contoso.svg
 
 .EXAMPLE
-    .\Get-LongFileUrlReport.ps1 -SiteUrl https://contoso.sharepoint.com/sites/archive -ClientId 00000000-0000-0000-0000-000000000000 -WarnAtPathLength 250
+    .\Get-LongFileUrlReport.ps1 -SiteUrl https://contoso.sharepoint.com/sites/archive -ClientId 00000000-0000-0000-0000-000000000000 -WarnAtPathLength 350
 
 .NOTES
     Requires : PnP.PowerShell 2.x or newer (Install-Module PnP.PowerShell)
@@ -77,7 +91,7 @@ param(
     [string]$ClientId,
 
     [ValidateRange(50, 400)]
-    [int]$WarnAtPathLength = 300,
+    [int]$WarnAtPathLength = 240,
 
     [ValidateRange(20, 255)]
     [int]$WarnAtNameLength = 200,
@@ -140,6 +154,7 @@ foreach ($url in $SiteUrl) {
                     NameLength     = $name.Length
                     FullUrl        = $fullUrl
                     UrlLength      = $fullUrl.Length
+                    PastDesktopLimit = ($fullUrl.Length -ge 260)
                     PastHardLimit  = ($fullUrl.Length -ge 400)
                     ProblemChars   = (($badChars | Select-Object -Unique) -join ' ')
                     LeadingTrailing = $edgeIssue
@@ -158,9 +173,13 @@ if ($report.Count -gt 0) {
     $report | Sort-Object UrlLength -Descending | Export-Csv -Path $OutputPath -NoTypeInformation -Encoding UTF8
     Write-Host ("Done. {0} problem file(s) written to {1}" -f $report.Count, (Resolve-Path $OutputPath)) -ForegroundColor Green
 
+    $desktop = @($report | Where-Object { $_.PastDesktopLimit })
+    if ($desktop.Count -gt 0) {
+        Write-Host ("{0} file(s) reach 260 characters - once synced, expect trouble in File Explorer and Office desktop apps." -f $desktop.Count) -ForegroundColor Yellow
+    }
     $critical = @($report | Where-Object { $_.PastHardLimit })
     if ($critical.Count -gt 0) {
-        Write-Host ("{0} file(s) are past the ~400 character limit - those already fail to sync." -f $critical.Count) -ForegroundColor Red
+        Write-Host ("{0} file(s) reach 400 characters - the limit of SharePoint itself." -f $critical.Count) -ForegroundColor Red
     }
 
     Write-Host ''

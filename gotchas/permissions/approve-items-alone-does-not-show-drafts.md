@@ -4,7 +4,7 @@ short-title: "`ApproveItems` alone does not show drafts"
 summary: "With content approval and `DraftVersionVisibility = Approver`, a role with Read + ApproveItems sees neither drafts nor pending files and its `Approve` returns 404; Read + EditListItems + ApproveItems works. An Edit member who is not the author sees only the last approved major. MERGE on `roledefinitions(id)` returns 204 but does not change the mask — measured live"
 tags: [permissions, rest-api, versioning, content-approval, drafts, role-definitions]
 applies-to: SharePoint Online document libraries with minor versions and content approval (`EnableModeration`), REST `Publish` / `Approve`
-last-reviewed: 2026-11-26
+last-reviewed: 2026-12-23
 ---
 
 # Content approval with drafts visible to approvers: `ApproveItems` alone shows no drafts — the approver also needs `EditListItems`
@@ -44,6 +44,7 @@ The response is 204, but `GetUserEffectivePermissions` still shows the old mask.
 
 ## Rule
 
+- Neither **Contribute** nor **Edit** contains Approve Items; of the built-in levels only Design, Approve and Full Control do ([Microsoft's table](https://learn.microsoft.com/en-us/sharepoint/understanding-permission-levels)). The shortest way to an approver role is a copy of **Contribute** with **Approve Items** added: it already carries Edit Items, and unlike Design it does not let approvers change pages and styles.
 - When an approver must see drafts, check both bits (`EditListItems` 0x4 and `ApproveItems` 0x10) in `GetUserEffectivePermissions` for each approver principal. An audit that checks only `ApproveItems` reports a working setup that cannot approve.
 - “Drafts visible to users who can edit” does **not** hide drafts from members with Edit. Use content approval with “drafts visible to approvers”.
 - After changing a role definition, measure the effective permissions instead of trusting the status code.

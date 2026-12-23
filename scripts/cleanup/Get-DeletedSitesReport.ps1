@@ -4,12 +4,13 @@
     days left before they are gone for good.
 
 .DESCRIPTION
-    A deleted site collection stays restorable for 93 days and keeps
-    consuming tenant storage the whole time. Two things regularly surprise
-    people:
+    A deleted site collection stays restorable for 93 days. Two things
+    regularly surprise people:
 
-      * Storage does not come back the moment somebody deletes a site. If
-        you are chasing a quota problem, deleted sites are part of the sum.
+      * Deleted sites do not count toward the tenant's storage. Purging them
+        early frees nothing and only takes away the way back. The storage
+        figure can take up to 48 hours to catch up after a deletion.
+        https://learn.microsoft.com/sharepoint/delete-site-collection
       * A group-connected site deleted through the Microsoft 365 group has a
         30-day group retention window, which is shorter than the 93-day
         SharePoint one. Once the group is purged, restoring the site is no
