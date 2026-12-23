@@ -4,7 +4,7 @@ short-title: Effective permissions ignore security groups
 summary: "Asked on behalf of another user, `GetUserEffectivePermissions` counts Microsoft 365 group membership but not Entra security group membership — directly assigned or nested in a SharePoint group, still after 40 s — so it reports 'no access' for people who do have it once they sign in. Ask with the group's claim instead (that works), union the roles reached through the user's transitive security groups, treat a mask without any content bit (Limited Access, even with extra bits) as no access, and drop NoScript-stripped bits (AddAndCustomizePages) before mapping a mask to a permission level"
 tags: [permissions, rest-api, entra-id, graph]
 applies-to: SharePoint Online
-last-reviewed: 2026-10-05
+last-reviewed: 2026-12-23
 ---
 
 # Effective permissions ignore security groups
@@ -37,5 +37,6 @@ Assumption that fits every measurement: SharePoint learns security group members
 3. **Full Control's effective mask is not the role's mask.** On a modern site with custom scripts disabled the site collection admin measures `7fffffff / fffbffff`; the Full Control role is `7fffffff / ffffffff`. `AddAndCustomizePages` (`0x40000`) is stripped. A "role bits ⊆ mask" mapping turns both Full Control and Design into Edit — remove the bits the site strips before comparing.
 4. **`ensureuser` takes a group claim.** `POST web/ensureuser {logonName: "c:0t.c|tenant|<id>"}` (or the M365 members claim `c:0o.c|federateddirectoryclaimprovider|<id>`) returns `PrincipalType 4` and an Id usable in `addroleassignment`.
 5. **Test with both group types.** One type alone hides this.
+6. **The mask does not include item-level security.** On a list with `ReadSecurity = 2` and `WriteSecurity = 2`, `items(<id>)/GetUserEffectivePermissions(@u)` returned View and Edit for an item created by someone else – the same mask as for the user's own item. The mask can tell you whether the user holds Override List Behaviors (`0x100`) on that item; whether the row is really returned only a request made as that user can tell.
 
 Related: [Limited Access cannot be granted](limited-access-cannot-be-granted.md) · [PermissionKind is 1-based](permissionkind-is-one-based-off-by-one-fakes-a-finding.md) · [A status code measures the order of checks, not permissions](status-code-measures-the-order-of-checks-not-permissions.md)
