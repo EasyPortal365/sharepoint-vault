@@ -21,7 +21,7 @@ It looks like the server silently dropped an assignment. It did, but not because
 
 ## Why
 
-`Limited Access` is a **derived** level. SharePoint grants it automatically on every ancestor scope when a descendant gets unique permissions, so the user can open the path to that descendant without being able to see anything else. Do not count on it disappearing the moment the reason is gone: after granting a user Contribute on one list item, removing that assignment and recycling the item, the user still had `Limited Access` on the list minutes later (measured 2026-12-23).
+`Limited Access` is a **derived** level. SharePoint grants it automatically on every ancestor scope when a descendant gets unique permissions, so the user can open the path to that descendant without being able to see anything else. Do not count on it disappearing the moment the reason is gone: after granting a user Contribute on one list item, removing that assignment and recycling the item, the user still had `Limited Access` on the list when re-checked shortly afterwards (measured 2026-12-23).
 
 Because it is derived, it is not assignable:
 
