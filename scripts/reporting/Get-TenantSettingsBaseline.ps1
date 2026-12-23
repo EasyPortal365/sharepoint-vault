@@ -6,9 +6,17 @@
 .DESCRIPTION
     Get-SPOTenant returns well over a hundred properties, most of which decide
     something a security review cares about: external sharing, anonymous link
-    expiry, legacy authentication, sync restrictions, custom script. Nothing
-    in Microsoft 365 keeps a readable history of them, so drift is invisible
-    until it bites.
+    expiry, legacy authentication, sync restrictions, custom script.
+
+    SharePoint Advanced Management has a change history report for selected
+    organization settings: what changed, when and by whom, up to 180 days
+    back. It needs that license and audit logging turned on, and it covers
+    only the settings Microsoft lists:
+    https://learn.microsoft.com/sharepoint/change-history-report
+
+    This script needs neither. It compares every property Get-SPOTenant
+    returns, for as long as you keep the baseline files. It does not know who
+    made a change or when, only that the value differs between two runs.
 
     Run the script once to write a baseline. Run it again with -CompareWith
     and it prints, per property, "was X, now Y".

@@ -1,17 +1,17 @@
 ---
-title: An unparenthesized OR in your KQL query silently escapes the scope filter
-short-title: An unparenthesized `OR` silently escapes your scope filter
-summary: KQL AND binds tighter than OR; wrapping the query in parens is necessary but NOT sufficient (text can break out of them), and an empty custom path list must not fall back to the whole tenant
+title: An unparenthesized OR in a KQL query escapes a scope filter joined with AND
+short-title: "An unparenthesized `OR` escapes a scope filter joined with `AND`"
+summary: "Explicit AND binds tighter than OR, so `a OR b AND Path:…` returns every `a` in the tenant; the same query with a space instead of AND stayed in scope when measured. Wrap the query in parentheses either way, balance them, and never let an empty path list fall back to the whole tenant"
 tags: [search, kql, rag, security, scope]
 applies-to: SharePoint Search REST (/_api/search/query), Query API, KQL
-last-reviewed: 2026-08-18
+last-reviewed: 2026-12-23
 ---
 
-# An unparenthesized `OR` in your KQL query silently escapes the scope filter
+# An unparenthesized `OR` in a KQL query escapes a scope filter joined with `AND`
 
-> **Bottom line.** In KQL `AND` binds tighter than `OR`, so an unparenthesized user query lets its first `OR` branch escape the scope filter you appended — wrap the whole user/AI query in parentheses before adding `Path:` and `IsDocument:1`.
+> **Bottom line.** In KQL an explicit `AND` binds tighter than `OR`. If you append the scope as `… AND Path:"…" AND IsDocument:1`, the first `OR` branch of an unparenthesized query escapes it and searches everything the user can read. Joined with a space, the same filter held in our test. Wrap the user/AI query in parentheses in both cases, so the scope doesn't depend on which separator somebody uses later.
 >
-> **Ve zkratce.** V KQL váže `AND` silněji než `OR`, takže neuzávorkovaný dotaz uživatele nechá svou první větev `OR` uniknout z přidaného scope filtru – celý dotaz uživatele/AI obal závorkami dřív, než přidáš `Path:` a `IsDocument:1`.
+> **Ve zkratce.** V KQL váže výslovné `AND` silněji než `OR`. Když rozsah připojíš jako `… AND Path:"…" AND IsDocument:1`, první větev `OR` neuzávorkovaného dotazu z něj unikne a hledá ve všem, co uživatel smí číst. Stejný filtr připojený mezerou v našem měření držel. Dotaz uživatele nebo AI dej do závorek v obou případech, ať rozsah nezávisí na tom, jaký oddělovač někdo příště použije.
 
 ## Symptom
 
@@ -26,46 +26,61 @@ look like a security bug — but the *scope confinement* the admin relied on is 
 
 ## Cause
 
-You assembled the query as string concatenation:
+You assembled the query as string concatenation with explicit `AND`:
 
 ```
-${queryText} ${scopeFilter} IsDocument:1
+${queryText} AND ${scopeFilter} AND IsDocument:1
 ```
 
-`queryText` comes from the user (or, worse, from an LLM instructed to broaden with `OR`), e.g.
-`budget OR "annual budget"`. `scopeFilter` is `Path:"https://contoso.sharepoint.com/sites/hr/*"`.
-The concatenation becomes:
+`queryText` comes from the user (or from an LLM instructed to broaden with `OR`), e.g.
+`contract OR invoice`. The engine reads the result as:
 
 ```
-budget OR "annual budget" Path:"…/sites/hr/*" IsDocument:1
+contract OR (invoice AND Path:"…/sites/hr/*" AND IsDocument:1)
 ```
 
-**In KQL, `AND` binds tighter than `OR`**, and adjacent terms are implicit `AND`. So the engine
-reads this as:
+The first branch — `contract` — carries **neither the Path filter nor `IsDocument`**. It matches
+anything in the tenant the user can read, including items that are not documents.
 
-```
-budget OR ("annual budget" AND Path:"…/sites/hr/*" AND IsDocument:1)
-```
+### Measured: a space and `AND` are not the same here
 
-The first branch — `budget` — carries **neither the Path filter nor `IsDocument`**. It matches
-anything in the tenant the user can read. The scope (and your `IsDocument:1` document filter)
-only applies to the second branch. One bare `OR` and the fence is down.
+SharePoint Online, 2026-12-23, one account. The scope `P` is one site: 6 documents match the first
+word there and 2 match the second. In the whole tenant the first word has 61 hits, the second 20.
+`D` is `IsDocument:1`.
+
+| Query | Rows | Outside the site |
+|---|---|---|
+| `(contract OR invoice) P D` | 8 | 0 |
+| `contract OR invoice P D` | 8 | 0 |
+| `contract OR invoice P AND D` | 8 | 0 |
+| `contract OR invoice AND P D` | 44 | 36 |
+| `contract OR invoice AND P AND D` | **63** | **55** |
+| `FileExtension:pdf OR FileExtension:docx P D` | 33 | 0 |
+| `FileExtension:pdf OR FileExtension:docx AND P AND D` | 139 | 106 |
+
+With spaces, the engine applied the filter to the whole `OR` group. With `AND`, it applied it to
+the last branch only. Swapping the words or using a phrase did not make the space version leak, and a
+second site behaved the same way.
+
+Microsoft's KQL reference says that a space between different properties is "the same as using the
+**AND** Boolean operator" and doesn't describe precedence, so treat this as observed behavior, not a
+contract. An earlier version of this article claimed that the version with spaces leaks. It didn't
+in this test.
 
 ## Fix
 
-Parenthesize the user/AI-supplied query so the scope attaches as a hard `AND` to the whole thing:
+Parenthesize the user/AI-supplied query, and join the scope with `AND`:
 
 ```
-(${queryText}) ${scopeFilter} IsDocument:1
+(${queryText}) AND ${scopeFilter} AND IsDocument:1
 ```
 
-giving `(budget OR "annual budget") AND Path:"…" AND IsDocument:1`. Now every branch is inside
-the scope. If you also wrap the base in `XRANK` for ranking boosts, wrap the *already-parenthesized*
-base — the boost clause is separate and doesn't change the confinement.
+Now every branch is inside the scope, whichever separator is used. Don't "fix" the leak by switching
+to spaces: two `Path` restrictions separated by a space are OR-ed, which
+[widens the scope in a different way](kql-same-property-restrictions-are-ored.md).
 
-```
-(${queryText.trim() ? '(' + queryText.trim() + ')' : ''} ${scopeFilter} IsDocument:1)
-```
+If you also wrap the base in `XRANK` for ranking boosts, wrap the *already-parenthesized* base. If
+the query text can be empty, leave the parentheses out together with it, because `()` isn't a query.
 
 ## Parenthesizing is necessary but NOT sufficient
 
@@ -73,11 +88,12 @@ Wrapping the query fixes precedence. It does **not** stop the query text from br
 the parentheses you just added. Given `foo) OR (bar`, your template produces:
 
 ```
-(foo) OR (bar) Path:"…" IsDocument:1
+(foo) OR (bar) AND Path:"…" AND IsDocument:1
 ```
 
-and the `foo` branch again has neither the path filter nor `IsDocument`. An odd number of `"`
-does the same thing through an unterminated phrase.
+and the `foo` branch again has neither the path filter nor `IsDocument` (measured: 55 of 63 rows from
+outside the site). An odd number of `"` breaks the query too: in our test an unclosed phrase returned
+nothing at all.
 
 This matters because the query text is often **not** typed by a human: assistants generate
 synonym variants with `OR` and quoted phrases, and fallback paths tend to push the raw user
@@ -134,6 +150,8 @@ if (paths.length === 0) return prefix(webUrl);
 
 - It only surfaces when the query contains `OR` — single-term queries look perfectly scoped, so it
   passes casual testing.
+- It depends on the separator. A template that uses spaces can look safe for months and start leaking
+  the day somebody tidies it up with `AND`.
 - It's **not** OData/KQL injection: doubling `'`→`''` in the OData string literal is still correct and
   necessary. This is operator *precedence*, one layer up, and escaping does nothing for it.
 - ACL trimming masks it: because users never see files they can't access, the leak reads as
@@ -141,5 +159,7 @@ if (paths.length === 0) return prefix(webUrl);
 
 ## See also
 
+- Microsoft: [KQL syntax reference](https://learn.microsoft.com/sharepoint/dev/general-development/keyword-query-language-kql-syntax-reference) — operators and property restrictions.
+- [Two restrictions on the same property separated by a space are OR-ed](kql-same-property-restrictions-are-ored.md)
 - `gotchas/search/search-api-needs-odata-version-3.md` — the header behind mysterious 500s.
 - Same class of "confinement you assumed isn't there": always test scope filters with an `OR` query.

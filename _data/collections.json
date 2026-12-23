@@ -129,7 +129,7 @@
         {"path": "gotchas/rest-api/search-api-needs-odata-version-3.md", "why": "The one header behind mysterious search 500s from SPFx; set it once and a whole class of errors disappears."},
         {"path": "gotchas/search/unknown-managed-properties-fail-silently.md", "why": "A misspelled property name answers 200 with an empty or Null result instead of an error; only sortlist tells you it does not exist."},
         {"path": "gotchas/search/site-missing-from-the-index-looks-like-a-permissions-problem.md", "why": "Confirm the site is indexed with three queries before you debug a query or permissions that were never wrong."},
-        {"path": "gotchas/search/kql-or-escapes-your-scope-filter.md", "why": "AND binds tighter than OR, so an unparenthesised OR escapes your scope filter; parentheses alone are not enough either."},
+        {"path": "gotchas/search/kql-or-escapes-your-scope-filter.md", "why": "An explicit AND binds tighter than OR, so an unparenthesised OR escapes a scope filter joined with AND; parentheses alone are not enough either."},
         {"path": "gotchas/search/kql-same-property-restrictions-are-ored.md", "why": "Two restrictions on the same property are joined with OR, so a size or date range matches everything; write ranges explicitly."},
         {"path": "gotchas/search/nocrawl-on-a-library-silently-blinds-your-rag.md", "why": "A library excluded from search returns 0 with no error, so search based AI never sees it; check NoCrawl first."},
         {"path": "gotchas/search/duplicate-trimming-hides-file-copies.md", "why": "Search collapses identical files by default, so a duplicate finder reports none exactly when perfect copies exist."},
