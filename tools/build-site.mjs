@@ -24,6 +24,7 @@ import loadLanguages from 'prismjs/components/index.js';
 import { buildExtras } from './site-extras.mjs';
 import { loadBlog, buildBlog } from './blog-feed.mjs';
 import { loadMeetups, MEETUP_JS } from './meetups.mjs';
+import { loadVideos, VIDEO_JS } from './videos.mjs';
 
 const SITE = 'https://sharepointvault.online';
 const GH = 'https://github.com/EasyPortal365/sharepoint-vault';
@@ -306,6 +307,11 @@ const blog = await loadBlog(ROOT);
 // ── meet-ups (meetups/*.md): dates, badges on the articles they link, the "next" slots ──
 const mt = loadMeetups({ pages, rewrite, esc, shortTitle });
 
+// ── short videos (_data/videos.json): only the ones that are public on YouTube ──
+const PUBLISHER = { '@type': 'Organization', name: 'EasyPortal 365', url: 'https://easyportal365.cz/en/' };
+const vd = await loadVideos({ ROOT, SITE, byRel, trackedSet, esc, publisher: PUBLISHER });
+for (const w of vd.notes) console.log(`::warning title=Videos::${w}`);
+
 // ── explorer tree ──────────────────────────────────────────────────────────
 const fileIcon = (name) => (/\.ps1$/i.test(name) ? '<span class="ic ic-ps">PS</span>' : '<span class="ic ic-md">M↓</span>');
 const FOLDER = '<span class="ic ic-fd">▰</span>';
@@ -354,6 +360,7 @@ function treeHtml(url, rel) {
     ['/errors', '⚠', 'errors.log', errorCount],
     ['/tags/', '#', 'tags', tagPages.length],
     ['/whats-new', '◷', 'whats-new', ''],
+    ...(vd.live.length ? [['/videos/', '▷', 'videos', vd.live.length]] : []),
     ['/blog', '✎', 'blog', blog.items ? blog.items.length : ''],
     ['/search', '⌕', 'search', 'Ctrl K'],
   ];
@@ -370,6 +377,7 @@ const ICONS = {
   start: '<path d="M5 21V4h11.5l-2 4 2 4H5"/>',
   news: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   blog: '<path d="M4 20h4.5L19.5 9 15 4.5 4 15.5z"/><path d="M13 6.5 17.5 11"/>',
+  video: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M10 9v6l5-3z"/>',
   meet: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   theme: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
 };
@@ -385,6 +393,7 @@ ${a('/start/', 'start', 'Start here')}
 ${a('/meetups/', 'meet', 'Meet-ups')}
 ${a('/whats-new', 'news', "What's new")}
 ${a('/blog', 'blog', 'From the blog')}
+${vd.live.length ? a('/videos/', 'video', 'Short videos') : ''}
 <a href="#" data-theme-toggle data-tip="Light / dark" aria-label="Switch light / dark" style="margin-top:auto;margin-bottom:10px">${svg('theme')}</a>
 </nav>`;
 }
@@ -541,6 +550,7 @@ const UI_JS = `<script>
     return pf;
   }
 ${MEETUP_JS}
+${vd.live.length ? VIDEO_JS : ''}
   var KC = { Gotchas: 'g', Guides: 'gd', Scripts: 'sc', Snippets: 'sn', Course: 'co', Errors: 'er' };
   var ORDER = ['Gotchas', 'Guides', 'Scripts', 'Snippets', 'Errors', 'Meetups', 'Course', 'Talks', 'Resources', 'Pages'];
   function hx(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -646,7 +656,7 @@ ${MEETUP_JS}
 })();
 </script>`;
 
-const tabIcon = (name) => (/\.ps1$/i.test(name) ? '<span class="ic ic-ps" style="color:var(--blue)">PS</span>' : /\.(log|json)$|^tags$|^search$|^start-here$|^whats-new$|^blog$|^404$/.test(name) ? '<span style="color:var(--violet)">◆</span>' : '<span style="color:var(--accent)">M↓</span>');
+const tabIcon = (name) => (/\.ps1$/i.test(name) ? '<span class="ic ic-ps" style="color:var(--blue)">PS</span>' : /\.(log|json)$|^tags$|^search$|^start-here$|^whats-new$|^blog$|^videos$|^404$/.test(name) ? '<span style="color:var(--violet)">◆</span>' : '<span style="color:var(--accent)">M↓</span>');
 /** Path shown in the crumb bar and the tab name, from the repo path or the URL. */
 function crumbFor(url, rel) {
   const parts = rel ? rel.split('/') : url.replace(/^\/|\/$/g, '').split('/').filter(Boolean);
@@ -742,7 +752,6 @@ ${UI_JS}
 }
 
 const AUTHOR = { '@type': 'Person', name: 'Kamil Juřík', url: 'https://www.linkedin.com/in/kamiljurik/' };
-const PUBLISHER = { '@type': 'Organization', name: 'EasyPortal 365', url: 'https://easyportal365.cz/en/' };
 
 /** Breadcrumb trail: Vault › Section › category (JSON-LD; the visible path is the crumb bar). */
 function crumbs(rel) {
@@ -833,6 +842,7 @@ for (const p of pages) {
 ${kindLine(p, 0)}
 <h1 id="top">${esc(name)}</h1>
 ${intro ? `<div class="sv-intro">${intro.anim ? `<img class="sv-intro-anim" src="${esc(intro.anim)}" alt="${esc(name)} running in a PowerShell window">` : ''}<p><span class="sv-lang">EN</span> ${intro.en}</p><p><span class="sv-lang">CZ</span> ${intro.cz}</p></div>` : `<blockquote><p>${esc(p.summary)}</p></blockquote>`}
+${vd.card(p)}
 <div class="sv-fileact"><button type="button" class="sv-btn" onclick="navigator.clipboard.writeText(document.getElementById('sv-code').innerText);this.textContent='✓ copied'">⧉ copy to clipboard</button><a class="sv-btn" href="/${p.rel}" download="${esc(name)}">⬇ download</a><a class="sv-btn" href="${GH}/blob/main/${p.rel}" target="_blank" rel="noopener">view on GitHub ↗</a><span class="sv-filemeta">${lines} lines · ${kb} KB</span></div>
 <pre data-lang="powershell"><code class="lang-powershell" id="sv-code">${h.html}</code></pre>
 ${helpful(p.title, p.url)}
@@ -859,6 +869,9 @@ ${footer(p.rel, null)}`;
     let html = r.html.replace(/<h1/, `${kindLine(p, words)}<h1`);
     if (meta.length) html = html.replace(/(<\/h1>\n?)/, `$1<div class="sv-meta" data-pagefind-ignore>${meta.join('')}</div>\n`);
     if (p.rel === 'meetups/README.md') html = mt.withStatus(html);
+    // The video sits under the bottom line; without that box, before the first section.
+    const card = vd.card(p);
+    if (card) html = html.replace(/<div class="tldr">[\s\S]*?<\/div><\/div>|(?=<h2)/, (m) => `${m}\n${card}\n`);
     content = `${crumbsHtml(trail)}
 ${html}
 ${p.kind === 'article' && !d.meetup ? helpful(p.title, p.url) + related(p) : ''}
@@ -876,6 +889,7 @@ ${footer(p.rel, d['last-reviewed'])}`;
       });
     }
   }
+  ld.push(...vd.of(p).map(vd.ld));
   ld.push(crumbsLd(trail, { name: p.title, url: p.url }));
   const dst = join(OUT, outFile(p.url));
   mkdirSync(dirname(dst), { recursive: true });
@@ -892,7 +906,7 @@ ${footer(p.rel, d['last-reviewed'])}`;
 const sectionOf = (p) => p.rel.split('/').slice(0, -1).join(' / ');
 const cardList = (items) => `<ul class="sv-cards">${items.map((q) => `<li><a href="${q.url}">${esc(deEmoji(q.title))}</a><span class="sv-sec">${esc(sectionOf(q))}</span>${q.summary ? `<span class="sv-sum">${esc(clip(q.summary, 220))}</span>` : ''}</li>`).join('')}</ul>`;
 const extraUrls = [];
-const TAB_NAMES = { '/tags/': 'tags', '/errors': 'errors.log', '/start/': 'start-here', '/whats-new': 'whats-new', '/blog': 'blog', '/search': 'search' };
+const TAB_NAMES = { '/tags/': 'tags', '/errors': 'errors.log', '/start/': 'start-here', '/whats-new': 'whats-new', '/blog': 'blog', '/videos/': 'videos', '/search': 'search' };
 function writePage(url, opts) {
   const dst = join(OUT, outFile(url));
   mkdirSync(dirname(dst), { recursive: true });
@@ -928,6 +942,17 @@ const extras = buildExtras({ ROOT, OUT, SITE, pages, writePage, extraUrls, esc, 
 const blogStat = buildBlog({ OUT, writePage, extraUrls, esc, clip, crumbsHtml, crumbsLd }, blog);
 // The site still deploys without it, but nobody should have to find that out from a reader.
 if (!blog.items) console.log(`::warning title=From the blog::${blogStat}`);
+
+// ── short videos (tools/videos.mjs): no page at all until the first one is out ──
+if (vd.live.length) {
+  writePage('/videos/', {
+    title: '60-Second Vault: SharePoint Online tips on video', description: 'One field-tested SharePoint Online tip in under a minute, each with the article or script behind it.',
+    ld: [crumbsLd([{ name: 'Vault', url: '/' }], { name: 'Videos', url: '/videos/' }), ...vd.live.map(vd.ld)],
+    pagefind: true,
+    content: vd.page(),
+  });
+  extraUrls.push('/videos/');
+}
 
 // ── search (Pagefind, index built after this script: npx pagefind --site <out>) ──
 writePage('/search', {
@@ -1071,7 +1096,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 });
 </script>`;
-  const side = `<div class="grp"><div class="ide-h"><span>${T.popular}</span></div><div id="sv-popular"><span class="it" style="color:var(--dim)">…</span></div></div>
+  const side = `${vd.side(3)}<div class="grp"><div class="ide-h"><span>${T.popular}</span></div><div id="sv-popular"><span class="it" style="color:var(--dim)">…</span></div></div>
 <div class="grp"><div class="ide-h"><span>${T.fresh}</span><span style="color:var(--accent)">+${fresh.length}</span></div>${fresh.slice(0, 5).map((p) => `<a class="it" href="${p.url}">${esc(shortTitle(p))}<small>${esc(posix.dirname(p.rel))} · ${T.added}${esc(day(gitAdded[p.rel]))}</small></a>`).join('') || `<span class="it" style="color:var(--dim)">${T.quiet}</span>`}${fresh.length > 5 ? `<a class="it" href="/whats-new" style="color:var(--accent)">${T.allNew}</a>` : ''}</div>
 <div class="grp"><div class="ide-h"><span>${T.side[0]}</span></div><a class="it" href="/start/">${T.side[1]}<small>admin · spfx · graph</small></a><a class="it" href="/errors">${T.side[2]}<small>${extras.nMsgs} ${T.codes}${extras.nStatus}${T.codes2}</small></a><a class="it" href="/tags/">${T.side[3]}<small>${tagPages.length} ${T.side[4]}</small></a></div>`;
   const dst = join(OUT, outFile(T.url));
@@ -1111,7 +1136,7 @@ writeFileSync(join(OUT, 'og-manifest.json'), JSON.stringify(pages.filter((p) => 
 - Error messages with their causes: ${SITE}/errors
 - Reading paths by role: ${SITE}/start/
 - New articles (Atom): ${SITE}/feed.xml
-- Source repository: ${GH}
+${vd.live.length ? `- Short videos, one tip each: ${SITE}/videos/\n` : ''}- Source repository: ${GH}
 
 ${body}`);
 }
@@ -1136,6 +1161,6 @@ writeFileSync(join(OUT, '404.html'), layout({
 </script>`,
 }).replace('<link rel="canonical" href="https://sharepointvault.online/404">\n', '').replace('<meta name="description"', '<meta name="robots" content="noindex">\n  <meta name="description"'));
 
-console.log(`[build-site] tags: ${tagPages.length} pages · error lookup: ${extras.errors} · ${extras.collections || 'no collections'} · ${extras.feed} · ${blogStat}`);
+console.log(`[build-site] tags: ${tagPages.length} pages · error lookup: ${extras.errors} · ${extras.collections || 'no collections'} · ${extras.feed} · ${blogStat} · ${vd.stat}`);
 console.log(`[build-site] ${pages.length} pages (${pages.filter((p) => p.kind === 'article').length} articles, ${pages.filter((p) => p.kind === 'script').length} scripts, ${pages.filter((p) => p.kind === 'index').length} indexes) + home + sitemap (${urls.length} URLs) → ${OUT}`);
 if (warnings.length) { console.warn(`[build-site] ${warnings.length} warning(s):`); warnings.slice(0, 40).forEach((w) => console.warn('  ' + w)); }
