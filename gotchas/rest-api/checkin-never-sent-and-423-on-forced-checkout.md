@@ -30,7 +30,7 @@ Error: ISPHttpClientConfiguration.jsonRequest is enabled, which requires the "OD
 
 GET requests with the same header work, and JSON writes usually set `Content-Type`, so only the bodyless calls fail: `CheckIn`, `CheckOut`, `UndoCheckOut`, `Publish`, `recycle()`. A `catch { return false; }` around the call hides the message. The header logic is described in [File upload via `/Files/add`](file-upload-406-needs-verbose.md).
 
-**The 423.** With required check-out, SharePoint tests whether you may change the file before it tests the name. A free file fails that test, so the answer is about check-out, not about the collision.
+**The 423.** In such a library a file nobody has checked out may not be changed at all, and that is what the answer talks about. The name collision is reported only when you hold the check-out yourself (see the measurements below).
 
 ## Fix
 
@@ -52,26 +52,26 @@ if (state.CheckOutType !== 2) {            // 2 = none, 0 = online, 1 = offline
 }
 ```
 
-When the upload with `Overwrite=false` answers 423, read the state of the existing file and decide:
+When the upload with `Overwrite=false` answers 423 — or an error with the number `-2130575306` — read the state of the existing file and decide:
 
 | `GET` on the file | Meaning | What to offer |
 |---|---|---|
 | 200, `CheckOutType` 2 | plain name collision | overwrite or rename |
 | 200, checked out by someone else | a real lock | rename only |
-| 404 | not visible to you — possibly never checked in by its author | rename only |
+| 404 | its author has never checked it in, so you cannot see it | rename only |
 
-Measured on a library with required check-out, minor versions and content approval:
+Measured on 2026-12-23 on a library with required check-out, minor versions and content approval:
 
-| Call | File not checked out | File checked out by you |
-|---|---|---|
-| `AddUsingPath(…,Overwrite=false)` over an existing name | **423** `-2147024738` “is not checked out” | 400 `-2130575257` “already exists” |
-| `AddUsingPath(…,Overwrite=true)` | **423** `-2147024738`, same text | 200 |
-| `CheckOut()` | 200 | 423 `-2130575306` “is checked out for editing by …” |
+| Call | File not checked out | File checked out by you | Checked out by someone else | Uploaded by someone else, never checked in |
+|---|---|---|---|---|
+| `AddUsingPath(…,Overwrite=false)` over an existing name | **423** `-2147024738` “is not checked out” | 400 `-2130575257` “already exists” | 423 `-2130575306` | **500** `-2130575306` |
+| `AddUsingPath(…,Overwrite=true)` | **423** `-2147024738`, same text | 200 | 423 `-2130575306` | **500** `-2130575306` |
+| `CheckOut()` | 200 | 423 `-2130575306` “is checked out for editing by …” | not measured | not measured |
 
-The message is localized, the number is not: `-2147024738` means *nobody has it checked out*, `-2130575306` means *somebody does*.
+The message comes in the language of the user or site, the number stays the same, so test the number — and before you truncate the body, because the text puts the full file URL first: `-2147024738` means *nobody has it checked out*, `-2130575306` means *somebody does*.
 
 ## Notes
 
 - To overwrite in such a library, `CheckOut()` first, then upload with `Overwrite=true`, then `CheckIn`. If the upload fails, call `UndoCheckOut()` — but only for a check-out your code made. A check-out that existed before belongs to the user and may hold their unsaved changes.
-- `CheckIn` fails when the library has required columns without a value. That is not an error to retry: the file stays checked out, and the user has to fill the columns in.
+- `CheckIn` fails with 500 `-2146232832` “You must fill out all required properties before checking in this document” when a required column has no value. Do not retry: the file stays checked out, and the user has to fill the columns in.
 - A test double that accepts any headers will happily “send” the request that the real client refuses. Make the double throw for a write without `Content-Type` when `OData-Version` is neither 3.0 nor 4.0.
