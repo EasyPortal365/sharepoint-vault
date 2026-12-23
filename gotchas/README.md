@@ -443,6 +443,7 @@ The standard server-side companion of an SPFx solution — and its own set of tr
 | [`$values.Count` returns the column value when a list column is called `Count`](powershell/hashtable-key-count-shadows-count-property.md) | Dot access on a hashtable looks at keys first: with a `Count` column in `-Values`, `$values.Count -eq 0` tests the column value, not emptiness; under `Set-StrictMode` a missing key read with a dot throws, an index does not |
 | [`Invoke-PnPBatch` returns rejected items instead of throwing](powershell/invoke-pnpbatch-returns-errors-instead-of-throwing.md) | Without `-StopOnException`, a failed batch request comes back as a `BatchResult` object in the pipeline; `-ErrorAction Stop` and try/catch never see it, and the stray output pollutes your function's return value |
 | [`Set-PnPListItem -Batch` crashes on a list with a column named `Count`](powershell/set-pnplistitem-batch-fails-on-count-column.md) | PnP.Core maps the REST property `Count` to its own read-only integer `ListItem.Count`; a Number column comes back as `4.0`, `GetInt32()` throws. Adding in a batch works, updating existing items does not – update them one by one without `-Batch` |
+| [Scheduled task default priority 7 = below normal: a one-minute script never finishes](powershell/scheduled-task-default-priority-starves-on-busy-machine.md) | Task Scheduler starts actions at priority 7 (BELOW_NORMAL) unless told otherwise, and child processes inherit it; on a machine at 100% CPU every process start took over a minute – register the task with `-Priority 5` |
 
 ### security/
 
