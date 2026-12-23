@@ -42,6 +42,7 @@ Measured on 43 sites: the result matched reading the members of every group on a
 
 ## Notes
 
+- **Don't report it as external exposure.** *Everyone except external users* opens a site to the whole company, not to guests. Only the *Everyone* claim can include guests, depending on the tenant's `ShowEveryoneClaim` setting. See [Grant the Everyone claim to external users](https://learn.microsoft.com/troubleshoot/microsoft-365/admin/access-management/grant-everyone-claim-to-external-users).
 - **Treat a failed request as unknown, not as "no".** A closed-looking site is the dangerous answer.
 - **For a public team, change the privacy instead of removing the claim.** After the Microsoft 365 group is switched to private, SharePoint removes the claim from Members itself. See [Default SharePoint groups](https://learn.microsoft.com/sharepoint/default-sharepoint-groups).
 - This covers the site's own permissions. A library with unique permissions has its own role assignments, and an Entra ID group containing every employee looks like any other group.
