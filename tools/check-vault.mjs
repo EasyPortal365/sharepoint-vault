@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { diskFs, vygeneruj, rozdily } from './build-index.mjs';
 import { checkVideos } from './videos.mjs';
+import { anchorsOf } from './anchors.mjs';
 
 // Prepinace (--selftest) NEJSOU cesta. Bez tohohle filtru se prepinac vzal jako ROOT,
 // walk() nenasel nic a selftest merl prazdny strom misto vaultu.
@@ -211,7 +212,11 @@ if (process.argv.indexOf('--selftest') !== -1) {
   const pomlcka = String.fromCharCode(0x2014);
   const tr = typoVPowerShellu(['```powershell', `Write-Host "a ${pomlcka} b"`, '```', '```ts', `const a = "${pomlcka}";`, '```'].join('\n'));
   if (tr.length !== 1 || tr[0] !== 2) { console.error('  x  selftest: pomlcka v ukazce PowerShellu se neohlasila, nebo se hlasi i mimo ni'); chyb++; }
-  console.log(chyb ? 'check-vault --selftest: SELHAL' : 'check-vault --selftest: OK (14 tvrzeni vcetne obou polarit)');
+  // Kotvy: pomlcka v nadpisu da na GitHubu dva spojovniky, opakovany nadpis dostane cislo, nadpis v kodu neni nadpis.
+  const kt = anchorsOf(`---\ntitle: x\n---\n# A\n## Reading \`x\`, format ${pomlcka} by format\n## Fix\n## Fix\n\`\`\`md\n## Neni\n\`\`\`\n`);
+  if (!kt.has('reading-x-format--by-format') || !kt.has('fix-1')) { console.error('  x  selftest: kotva nadpisu nesedi s GitHubem'); chyb++; }
+  if (kt.has('neni') || kt.has('title-x')) { console.error('  x  selftest: kotva z bloku kodu nebo frontmatteru'); chyb++; }
+  console.log(chyb ? 'check-vault --selftest: SELHAL' : 'check-vault --selftest: OK (16 tvrzeni vcetne obou polarit)');
   process.exit(chyb ? 1 : 0);
 }
 
@@ -363,18 +368,33 @@ const stripCode = (s) => s
   .replace(/```[\s\S]*?```/g, '')
   .replace(/`[^`\n]*`/g, '');
 
+const kotvy = new Map();
+const kotvyV = (abs) => { if (!kotvy.has(abs)) kotvy.set(abs, anchorsOf(readFileSync(abs, 'utf8'))); return kotvy.get(abs); };
+
 for (const f of allMd) {
   const text = stripCode(read(f));
   const re = /\[[^\]]*\]\(([^)\s]+)(?:\s+'[^']*')?\)/g;
   let m;
   while ((m = re.exec(text)) !== null) {
     let target = m[1];
-    if (/^(https?:|mailto:|#)/.test(target)) continue;
+    if (/^(https?:|mailto:)/.test(target)) continue;
+    const kotva = target.split('#')[1];
     target = target.split('#')[0];
-    if (!target) continue;
+    if (!target) {
+      if (kotva && !kotvyV(join(ROOT, f)).has(kotva)) problems.push(`${f}: odkaz na oddil, ktery ve clanku neni -> ${m[1]}`);
+      continue;
+    }
     const base = target.startsWith('/') ? ROOT : join(ROOT, dirname(f));
     const abs = target.startsWith('/') ? join(ROOT, target.slice(1)) : join(base, target);
     if (!existsSync(abs)) problems.push(`${f}: mrtvy odkaz -> ${m[1]}`);
+    // Kotva musi sedet na nadpis ciloveho clanku (stejne pravidlo ma GitHub i web, tools/anchors.mjs).
+    else if (kotva && /\.md$/i.test(abs) && !kotvyV(abs).has(kotva)) problems.push(`${f}: odkaz na oddil, ktery v cili neni -> ${m[1]}`);
+    // Slozka bez README: web ji ukaze jako oddil nejblizsiho README, ten oddil tedy musi existovat.
+    else if (statSync(abs).isDirectory() && !existsSync(join(abs, 'README.md'))) {
+      const jmeno = abs.split(/[\\/]/).filter(Boolean).pop();
+      const nad = join(dirname(abs), 'README.md');
+      if (!existsSync(nad) || !kotvyV(nad).has(jmeno)) problems.push(`${f}: odkaz na slozku, ktera na webu nema stranku ani oddil -> ${m[1]}`);
+    }
   }
 }
 

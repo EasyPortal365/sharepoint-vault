@@ -104,7 +104,7 @@ The frontmatter must be valid YAML — GitHub renders it as a table and shows an
 
 ### Curated lists on the website
 
-Hand-curated files in [`_data/`](_data/) feed pages of sharepointvault.online; the site build fails when they name an article that does not exist, so a renamed article needs its path updated there too:
+Hand-curated files in `_data/` feed pages of sharepointvault.online; the site build fails when they name an article that does not exist, so a renamed article needs its path updated there too:
 
 - `_data/errors.json` — exact error messages for the [error lookup](https://sharepointvault.online/errors), each copied **verbatim** from the article it links to (never paraphrased or completed). If your gotcha shows an error text in its *Symptom* section, add it here with the article path.
 - `_data/collections.json` — the [Start here](https://sharepointvault.online/start/) reading paths and the Top 10 lists. Every `why` sentence must say only what the linked article says.

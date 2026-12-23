@@ -188,7 +188,7 @@ Everything here points one way: **spend your token budget on content, not on sca
 1. **Extract, don't dump.** Never feed raw `document.xml`, a `CanvasContent1` blob, or a rendered page to the model. That single discipline is the difference between 1× and 2–6×.
 2. **Read pages from `CanvasContent1`, not the rendered URL** — then strip to text. (Or better, see #4.)
 3. **Parse DOCX with a real library** (`mammoth` et al.), accept that structure flattens, and lean on metadata to carry the outline the extract loses.
-4. **Publish a Markdown derivative** of approved knowledge into a dedicated library — the [author-here-publish-Markdown pattern](choosing-a-knowledge-format-for-sharepoint-rag.md#a-pragmatic-architecture). You get Markdown-grade extraction *and* keep the structure the other formats throw away, for a few percent over stripped text.
+4. **Publish a Markdown derivative** of approved knowledge into a dedicated library — the [author-here-publish-Markdown pattern](choosing-a-knowledge-format-for-sharepoint-rag.md#the-practical-upshot). You get Markdown-grade extraction *and* keep the structure the other formats throw away, for a few percent over stripped text.
 5. **Size budgets in the target language**, not in English-token intuition.
 
 ## Reproduce it yourself
