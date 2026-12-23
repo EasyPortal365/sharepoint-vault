@@ -108,6 +108,6 @@ Hand-curated files in [`_data/`](_data/) feed pages of sharepointvault.online; t
 
 - `_data/errors.json` — exact error messages for the [error lookup](https://sharepointvault.online/errors), each copied **verbatim** from the article it links to (never paraphrased or completed). If your gotcha shows an error text in its *Symptom* section, add it here with the article path.
 - `_data/collections.json` — the [Start here](https://sharepointvault.online/start/) reading paths and the Top 10 lists. Every `why` sentence must say only what the linked article says.
-- `_data/videos.json` — short videos and the article or script each one belongs to. A video appears on the site only when it has a YouTube id, its `publishAt` time has passed and YouTube reports it as public, so an id can be added while the video is still scheduled.
+- `_data/videos.json` — short videos and the article or script each one belongs to. Published videos only: an entry without a YouTube id or with a future `publishAt` stops the commit.
 
 Not sure whether something fits? [Open an issue](https://github.com/EasyPortal365/sharepoint-vault/issues) and ask.

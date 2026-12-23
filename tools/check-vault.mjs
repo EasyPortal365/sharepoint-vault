@@ -15,6 +15,7 @@ import { join, relative, dirname, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { diskFs, vygeneruj, rozdily } from './build-index.mjs';
+import { checkVideos } from './videos.mjs';
 
 // Prepinace (--selftest) NEJSOU cesta. Bez tohohle filtru se prepinac vzal jako ROOT,
 // walk() nenasel nic a selftest merl prazdny strom misto vaultu.
@@ -401,6 +402,11 @@ if (!commity) {
   for (const z of zastaraleRevize(clankySRevizi, commity)) {
     notes.push(`${z.f}: posledni vecna zmena ${z.commit} je o ${z.dni} dni novejsi nez last-reviewed ${z.revize} - projdi clanek a posun last-reviewed`);
   }
+}
+
+// ── videa: verejne repo smi obsahovat jen vydane dily (ID + termin v minulosti) ──
+if (has('_data/videos.json')) {
+  try { checkVideos(JSON.parse(read('_data/videos.json')), { hasPage: has, hasFile: has }); } catch (e) { problems.push(e.message); }
 }
 
 // ── vysledek ─────────────────────────────────────────────────────────────

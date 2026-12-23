@@ -13,8 +13,6 @@ on:
   # blog post shows up even in a week without a commit to the vault.
   schedule:
     - cron: '17 5 * * 1'
-    # A video scheduled on YouTube shows up on the site in the first build after it goes public.
-    - cron: '40 14 * * 1,2'
   workflow_dispatch:
 
 permissions:

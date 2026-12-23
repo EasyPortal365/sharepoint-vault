@@ -2,36 +2,5 @@
   "series": "60-Second Vault",
   "channel": "https://www.youtube.com/@EasyPortal365",
   "playlist": "",
-  "episodes": [
-    {
-      "n": 1,
-      "publishAt": "2027-01-11T15:00:00+01:00",
-      "youtube": "",
-      "title": "You edited one column. SharePoint counted the whole file again.",
-      "summary": "Three edits to a single column turned a 1 MB file into 4 MB of counted storage. How to set version limits, and how to trim the versions you already have.",
-      "seconds": 57,
-      "poster": "assets/videos/01-versions.jpg",
-      "article": "gotchas/lists/a-version-is-a-full-copy-not-a-delta.md"
-    },
-    {
-      "n": 2,
-      "publishAt": "2027-01-18T15:00:00+01:00",
-      "youtube": "",
-      "title": "Your Share button may be handing out edit rights.",
-      "summary": "The Share dialog preselects the permission an admin set as the default, and unless somebody changed it, that is Edit. Where to switch it to View, for the tenant and for single sites.",
-      "seconds": 51,
-      "poster": "assets/videos/02-share.jpg",
-      "article": "scripts/permissions/Set-SiteDefaultLinkPermission.ps1"
-    },
-    {
-      "n": 3,
-      "publishAt": "2027-01-25T15:00:00+01:00",
-      "youtube": "",
-      "title": "Hiding a column is not security.",
-      "summary": "A column hidden from the form and the view can still be read by anyone who can read the list. Where sensitive data belongs instead.",
-      "seconds": 50,
-      "poster": "assets/videos/03-hidden-column.jpg",
-      "article": "gotchas/security/field-hiding-is-not-a-permission.md"
-    }
-  ]
+  "episodes": []
 }

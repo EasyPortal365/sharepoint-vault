@@ -1,12 +1,11 @@
 // Short videos (_data/videos.json), called from tools/build-site.mjs.
 //
-// The JSON file is the only source. An episode shows up on the site only when all three hold:
-//   1. it has a YouTube id,
-//   2. its publishAt time has passed,
-//   3. YouTube itself says the video is public (oEmbed, asked at build time).
-// So the ids of scheduled videos can be filled in at any time: nothing dead gets out, and
-// the Monday build in pages.yml picks the episode up once it is live. With no visible
-// episode there is no /videos/ page, no menu item and no card in any article.
+// The JSON file is the only source and it lists published videos only. This repository is
+// public, so an upcoming episode must not be here at all, not even hidden: checkVideos stops
+// the commit and the build when an entry has no YouTube id or a publishAt in the future.
+// At build time YouTube is asked as well (oEmbed), so a video that was taken down later
+// disappears from the site. With no visible episode there is no /videos/ page, no menu item
+// and no card in any article.
 //
 // Privacy: the poster is our own image. Nothing is loaded from Google until the reader
 // presses play; the player then comes from youtube-nocookie.com. Without JavaScript the
@@ -25,8 +24,8 @@ async function isPublic(id) {
   } catch { return null; }
 }
 
-/** Throws on a broken file: a typo must stop the build, not hide a video. */
-export function checkVideos(cfg, { hasPage, hasFile }) {
+/** Throws on a broken file: a typo must stop the build, not hide a video. Also called by check-vault.mjs. */
+export function checkVideos(cfg, { hasPage, hasFile, now = Date.now() }) {
   const seen = new Set();
   for (const e of cfg.episodes) {
     const at = `_data/videos.json: episode ${e.n}`;
@@ -35,7 +34,8 @@ export function checkVideos(cfg, { hasPage, hasFile }) {
     for (const k of ['title', 'summary', 'poster', 'article']) if (!e[k]) throw new Error(`${at}: "${k}" is missing`);
     if (!(Number.isInteger(e.seconds) && e.seconds > 0 && e.seconds < 60)) throw new Error(`${at}: "seconds" must be a whole number below 60`);
     if (!/T.*(Z|[+-]\d\d:\d\d)$/.test(e.publishAt || '') || Number.isNaN(Date.parse(e.publishAt))) throw new Error(`${at}: "publishAt" needs a date, a time and an offset`);
-    if (e.youtube && !/^[\w-]{11}$/.test(e.youtube)) throw new Error(`${at}: "youtube" is the 11-character video id, not a link`);
+    if (Date.parse(e.publishAt) > now) throw new Error(`${at}: not published yet, it must not be in a public repository`);
+    if (!/^[\w-]{11}$/.test(e.youtube || '')) throw new Error(`${at}: "youtube" must be the 11-character id of a published video`);
     if (!hasPage(e.article)) throw new Error(`${at}: ${e.article} is not in the vault`);
     if (!hasFile(e.poster)) throw new Error(`${at}: ${e.poster} does not exist`);
   }
@@ -46,12 +46,11 @@ export async function loadVideos({ ROOT, SITE, byRel, trackedSet, esc, publisher
   const cfg = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { episodes: [] };
   checkVideos(cfg, { hasPage: (rel) => byRel.has(rel), hasFile: (rel) => trackedSet.has(rel) });
   const notes = [];
-  const due = cfg.episodes.filter((e) => e.youtube && Date.parse(e.publishAt) <= Date.now());
-  const state = await Promise.all(due.map((e) => isPublic(e.youtube)));
+  const state = await Promise.all(cfg.episodes.map((e) => isPublic(e.youtube)));
   // "Not public" takes the episode off the site; no answer from YouTube must not.
-  const live = due.filter((e, i) => {
-    if (state[i] === false) notes.push(`episode ${e.n} is due but not public on YouTube, left out`);
-    if (state[i] === null) notes.push(`episode ${e.n}: YouTube did not answer, shown by its date`);
+  const live = cfg.episodes.filter((e, i) => {
+    if (state[i] === false) notes.push(`episode ${e.n} is not public on YouTube, left out`);
+    if (state[i] === null) notes.push(`episode ${e.n}: YouTube did not answer, shown anyway`);
     return state[i] !== false;
   }).sort((a, b) => b.n - a.n);
   const of = (p) => live.filter((e) => e.article === p.rel);
