@@ -4,7 +4,7 @@ short-title: Later groups miss broken inheritance
 summary: "Break inheritance on Site Pages with a copy of roles, add a new group to the web later, and its members get You need access on the page although they have Contribute on the site; check that the group can read, not only that it cannot write"
 tags: [permissions, site-pages, groups, role-assignments, provisioning]
 applies-to: SharePoint Online and Server - any list or library with unique permissions on a site that keeps getting new groups
-last-reviewed: 2026-12-22
+last-reviewed: 2026-12-23
 ---
 
 # A group created after inheritance was broken never reaches that library
@@ -22,6 +22,8 @@ last-reviewed: 2026-12-22
 ## Cause
 
 Somebody protected Site Pages earlier: contributors can otherwise edit and delete every page (see [contribute-on-the-web-can-edit-and-delete-site-pages](contribute-on-the-web-can-edit-and-delete-site-pages.md)). The library has had unique permissions since then. The new group was granted a role on the **web**, which only flows to objects that still inherit.
+
+Do not confuse this with **sharing**. When somebody shares, or stops sharing, an item that contains other items, Microsoft describes "a one-time push down" of that change to all child items, "even those with broken inheritance" ([Permissions inheritance in SharePoint](https://learn.microsoft.com/en-us/sharepoint/what-is-permissions-inheritance)). So a person can turn up on an item with unique permissions because its parent folder was shared. The role assignment on the web described here did not reach the library.
 
 A reconciliation script that only asks "does any of my groups have too much?" passes: a group with no assignment at all has nothing to remove.
 
