@@ -37,4 +37,4 @@ $cfg.Fields          # throws
 
 - Emptiness: `$h.Keys.Count -eq 0`.
 - Optional keys: `$h['Name']` or `$h.ContainsKey('Name')`.
-- The same shadowing applies to `Keys`, `Values` and `Item`. If a column can have one of those names, test with real column names, not with neutral ones like `TaskCount`.
+- The same shadowing applies to `Keys`, `Values` and `Item`. If a key itself can be called `Keys`, use `$h.psbase.Keys.Count`. If a column can have one of those names, test with real column names, not with neutral ones like `TaskCount`.
