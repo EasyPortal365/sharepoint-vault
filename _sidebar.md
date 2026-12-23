@@ -10,6 +10,7 @@
   - [Folder trees at scale (measured)](/guides/provisioning-folder-trees-at-scale.md)
   - [Reverse-engineering Plumsail Forms](/guides/reverse-engineering-plumsail-forms-apps.md)
   - [Renaming your SharePoint domain](/guides/renaming-your-sharepoint-domain.md)
+  - [Link, PDF or attachment](/guides/link-pdf-or-attachment.md)
 
 - **🎓 Course (CZ)**
   - [SharePoint od A do Z](/course/README.md)
