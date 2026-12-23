@@ -25,6 +25,7 @@ import { buildExtras } from './site-extras.mjs';
 import { loadBlog, buildBlog } from './blog-feed.mjs';
 import { loadMeetups, MEETUP_JS } from './meetups.mjs';
 import { loadVideos, VIDEO_JS } from './videos.mjs';
+import { slugger, anchorsOf, deadAnchors } from './anchors.mjs';
 
 const SITE = 'https://sharepointvault.online';
 const GH = 'https://github.com/EasyPortal365/sharepoint-vault';
@@ -89,17 +90,6 @@ function pageUrl(rel) {
 const outFile = (url) => (url.endsWith('/') ? url + 'index.html' : url + '.html').replace(/^\//, '');
 /** Share image of a page (rendered by tools/build-og.mjs). */
 const ogPath = (url) => '/og' + (url.endsWith('/') ? url + 'index' : url) + '.png';
-
-function slugger() {
-  const seen = {};
-  return (text) => {
-    let s = String(text).toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z]+;|&#\d+;/g, '')
-      .replace(/[ -⁯⸀-⹿\\'!"#$%&()*+,./:;<=>?@[\]^`{|}~]/g, '').trim().replace(/\s+/g, '-');
-    if (!s) s = 'section';
-    if (seen[s] !== undefined) { seen[s]++; s = `${s}-${seen[s]}`; } else seen[s] = 0;
-    return s;
-  };
-}
 
 function highlight(code, lang) {
   const l = LANG_ALIAS[(lang || '').toLowerCase()] || (lang || '').toLowerCase();
@@ -222,13 +212,13 @@ function tldr(html) {
 }
 
 function render(md, fromRel, lang = 'en') {
-  const slug = slugger();
+  const slug = slugger(['main', 'pal', 'pal-ui']); // ids the page layout uses itself
   const toc = [];
   const marked = new Marked({ gfm: true });
   marked.use({
     renderer: {
       heading(text, level, raw) {
-        const id = slug(plain(raw));
+        const id = slug(String(raw).trim());
         if (level === 2) toc.push({ id, text: plain(raw) });
         const k = level === 2 ? h2Kind(plain(raw)) : '';
         return `<h${level} id="${id}"${k ? ` class="${k}"` : ''}><a href="#${id}" class="anchor"><span>${text}</span></a></h${level}>\n`;
@@ -251,6 +241,9 @@ function render(md, fromRel, lang = 'en') {
     },
   });
   let html = tldr(marked.parse(md));
+  // check-vault accepts a link to a section by the anchors it counts from markdown; the page must really have them.
+  const missing = [...anchorsOf(md)].filter((a) => !html.includes(` id="${a}"`));
+  if (missing.length) throw new Error(`${fromRel}: the page lacks the anchor ${missing.map((a) => '#' + a).join(', ')} that tools/anchors.mjs counts`);
   // A Czech document opens on the Czech tab.
   if (lang === 'cs') html = html.replace('id="tl-en" checked', 'id="tl-en"').replace('id="tl-cz"', 'id="tl-cz" checked');
   return { html, toc };
@@ -796,7 +789,7 @@ function related(p) {
   if (!pick.length) return '';
   const label = p.kind === 'script' ? 'scripts' : 'articles';
   const dirUrl = trackedSet.has(`${dir}/README.md`) ? `/${dir}/` : (trackedSet.has(`${dir.split('/')[0]}/README.md`) ? `/${dir.split('/')[0]}/` : null);
-  return `<div class="sv-related" data-pagefind-ignore><h2 id="related">More ${label} in ${esc(dir.split('/').slice(-1)[0])}</h2><ul>${pick.map((q) => `<li><a href="${q.url}">${esc(shortTitle(q))}</a></li>`).join('')}</ul>${dirUrl ? `<p><a href="${dirUrl}">All ${total} ${label} in this section →</a></p>` : ''}</div>`;
+  return `<div class="sv-related" data-pagefind-ignore><h2 id="sv-more">More ${label} in ${esc(dir.split('/').slice(-1)[0])}</h2><ul>${pick.map((q) => `<li><a href="${q.url}">${esc(shortTitle(q))}</a></li>`).join('')}</ul>${dirUrl ? `<p><a href="${dirUrl}">All ${total} ${label} in this section →</a></p>` : ''}</div>`;
 }
 function sameArea(p) {
   const { pick, dir } = neighbours(p, 4);
@@ -1160,6 +1153,19 @@ writeFileSync(join(OUT, '404.html'), layout({
   (function () { var p = location.pathname; if (/\\.md$/i.test(p)) location.replace(p.replace(/(?:\\/README)?\\.md$/i, function (m) { return /README/i.test(m) ? '/' : ''; })); })();
 </script>`,
 }).replace('<link rel="canonical" href="https://sharepointvault.online/404">\n', '').replace('<meta name="description"', '<meta name="robots" content="noindex">\n  <meta name="description"'));
+
+// Every link to a section must land on it: a dead one stops the deploy and the site keeps its last good version.
+{
+  const site = new Map();
+  (function walk(dir, url) {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) walk(join(dir, e.name), `${url}${e.name}/`);
+      else if (e.name.endsWith('.html')) site.set(e.name === 'index.html' ? url : url + e.name.slice(0, -5), readFileSync(join(dir, e.name), 'utf8'));
+    }
+  })(OUT, '/');
+  const dead = deadAnchors(site);
+  if (dead.length) throw new Error(`${dead.length} link(s) to a section that is not on the page:\n  ${dead.slice(0, 20).join('\n  ')}`);
+}
 
 console.log(`[build-site] tags: ${tagPages.length} pages · error lookup: ${extras.errors} · ${extras.collections || 'no collections'} · ${extras.feed} · ${blogStat} · ${vd.stat}`);
 console.log(`[build-site] ${pages.length} pages (${pages.filter((p) => p.kind === 'article').length} articles, ${pages.filter((p) => p.kind === 'script').length} scripts, ${pages.filter((p) => p.kind === 'index').length} indexes) + home + sitemap (${urls.length} URLs) → ${OUT}`);

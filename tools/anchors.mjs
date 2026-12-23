@@ -27,6 +27,23 @@ export function slugger(reserved = []) {
   };
 }
 
+/** Links to a section of our own site that lead nowhere. `site` = Map of page URL -> HTML. */
+export function deadAnchors(site) {
+  const ids = new Map();
+  const idsOf = (url) => {
+    if (!ids.has(url)) ids.set(url, site.has(url) ? new Set([...site.get(url).matchAll(/\sid="([^"]*)"/g)].map((m) => m[1])) : null);
+    return ids.get(url);
+  };
+  const dead = [];
+  for (const [url, html] of site) {
+    for (const [, path, hash] of html.replace(/<script[\s\S]*?<\/script>/g, '').matchAll(/href="((?:\/(?!\/)[^"#?]*)?)#([^"]+)"/g)) {
+      const target = idsOf(path || url);
+      if (!target || !target.has(decodeURIComponent(hash))) dead.push(`${url}: ${path}#${hash}`);
+    }
+  }
+  return dead;
+}
+
 /** All anchors of a markdown document: headings outside code blocks and frontmatter. */
 export function anchorsOf(md) {
   const next = slugger();

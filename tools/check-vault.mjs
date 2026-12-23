@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { diskFs, vygeneruj, rozdily } from './build-index.mjs';
 import { checkVideos } from './videos.mjs';
-import { anchorsOf } from './anchors.mjs';
+import { anchorsOf, deadAnchors } from './anchors.mjs';
 
 // Prepinace (--selftest) NEJSOU cesta. Bez tohohle filtru se prepinac vzal jako ROOT,
 // walk() nenasel nic a selftest merl prazdny strom misto vaultu.
@@ -216,7 +216,11 @@ if (process.argv.indexOf('--selftest') !== -1) {
   const kt = anchorsOf(`---\ntitle: x\n---\n# A\n## Reading \`x\`, format ${pomlcka} by format\n## Fix\n## Fix\n\`\`\`md\n## Neni\n\`\`\`\n`);
   if (!kt.has('reading-x-format--by-format') || !kt.has('fix-1')) { console.error('  x  selftest: kotva nadpisu nesedi s GitHubem'); chyb++; }
   if (kt.has('neni') || kt.has('title-x')) { console.error('  x  selftest: kotva z bloku kodu nebo frontmatteru'); chyb++; }
-  console.log(chyb ? 'check-vault --selftest: SELHAL' : 'check-vault --selftest: OK (16 tvrzeni vcetne obou polarit)');
+  // Hotovy web: odkaz na oddil, ktery na strance je, projde; oddil se jmenem section-N (vada do 23. 12. 2026) ne.
+  const web = (id) => new Map([['/a', '<a href="/b#fix">x</a><a href="#tady">y</a><p id="tady">'], ['/b', `<h2 id="${id}">Fix</h2>`]]);
+  if (deadAnchors(web('fix')).length !== 0) { console.error('  x  selftest: platny odkaz na oddil webu hlasen jako mrtvy'); chyb++; }
+  if (deadAnchors(web('section-4')).length !== 1) { console.error('  x  selftest: odkaz na oddil, ktery web nema, prosel'); chyb++; }
+  console.log(chyb ? 'check-vault --selftest: SELHAL' : 'check-vault --selftest: OK (18 tvrzeni vcetne obou polarit)');
   process.exit(chyb ? 1 : 0);
 }
 
