@@ -2,7 +2,7 @@
 
 Every single thing in the vault, on one page. Section names link to folder READMEs; leaves link straight to the content.
 
-*Last updated: 2026-12-22*
+*Last updated: 2026-12-23*
 
 - 🧰 **[scripts/](scripts/)** — PowerShell scripts with comment-based help, read-only unless stated
   - [Terminal animations](scripts/media/) — the writing scripts as an animated PowerShell console; plain SVG, no JavaScript, respects `prefers-reduced-motion`
@@ -451,6 +451,7 @@ Every single thing in the vault, on one page. Section names link to folder READM
     - [SVG sanitiser parses XML, page renders HTML](gotchas/security/svg-sanitizer-xml-vs-html-parser.md) — A processing instruction, comment or CDATA is one inert node to `DOMParser('image/svg+xml')` but ends early in the HTML parser – the `<img onerror>` inside wakes up; also `<style>` in inline SVG styles the whole page
     - [A blob URL runs the SVG SharePoint refused to render](gotchas/security/blob-url-runs-the-svg-sharepoint-refused-to-render.md) — SharePoint serves library SVG and HTML as an attachment with nosniff, so an iframe on the file URL shows nothing; fetch it, call resp.blob() and iframe the object URL, and the script inside runs on the tenant origin — build the Blob with a type from an extension allow-list instead
     - [siteSubscriptionId is the public tenant ID](gotchas/security/site-subscription-id-is-the-tenant-id.md) — Looks like an internal SharePoint GUID, equals aadTenantId; the app catalog site ID is the tenant-wide value outsiders cannot get
+    - [Classic publishing ends on March 1, 2027](gotchas/security/classic-publishing-ends-on-march-1-2027.md) — Two dates: from March 1, 2027 no new classic publishing site, subsite or publishing feature activation; from October 1, 2028 classic user-created pages are read-only. Check the publishing features too, not only the ten templates — and `SITEPAGEPUBLISHING` is the modern communication site, not a hit
   - **tooling/**
     - [Driving an SPFx page from the console](gotchas/tooling/driving-a-spfx-page-from-the-console.md) — `input.value` from the console leaves React state empty (use the native setter + input event) and `window.confirm` freezes CDP automation; both fail silently as success
     - [Measuring a page in a hidden tab](gotchas/tooling/measuring-a-page-in-a-hidden-tab.md) — Hidden tabs never fire `requestAnimationFrame` and clamp `setTimeout` to ~1/s, so the run times out and looks like the very freeze you were chasing (and the code under test never ran either); CSS transitions never advance either, so `getBoundingClientRect()` keeps returning the previous position; a tab in a minimised window can report `innerWidth 0`, and the SharePoint web part then did not render at all

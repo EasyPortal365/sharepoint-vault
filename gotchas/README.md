@@ -460,6 +460,7 @@ The standard server-side companion of an SPFx solution — and its own set of tr
 | [SVG sanitiser parses XML, page renders HTML](security/svg-sanitizer-xml-vs-html-parser.md) | A processing instruction, comment or CDATA is one inert node to `DOMParser('image/svg+xml')` but ends early in the HTML parser – the `<img onerror>` inside wakes up; also `<style>` in inline SVG styles the whole page |
 | [A blob URL runs the SVG SharePoint refused to render](security/blob-url-runs-the-svg-sharepoint-refused-to-render.md) | SharePoint serves library SVG and HTML as an attachment with nosniff, so an iframe on the file URL shows nothing; fetch it, call resp.blob() and iframe the object URL, and the script inside runs on the tenant origin — build the Blob with a type from an extension allow-list instead |
 | [siteSubscriptionId is the public tenant ID](security/site-subscription-id-is-the-tenant-id.md) | Looks like an internal SharePoint GUID, equals aadTenantId; the app catalog site ID is the tenant-wide value outsiders cannot get |
+| [Classic publishing ends on March 1, 2027](security/classic-publishing-ends-on-march-1-2027.md) | Two dates: from March 1, 2027 no new classic publishing site, subsite or publishing feature activation; from October 1, 2028 classic user-created pages are read-only. Check the publishing features too, not only the ten templates — and `SITEPAGEPUBLISHING` is the modern communication site, not a hit |
 
 ### tooling/
 
