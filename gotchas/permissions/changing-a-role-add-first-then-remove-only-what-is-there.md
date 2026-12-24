@@ -1,0 +1,57 @@
+---
+title: Changing a role assignment with remove-then-add leaves the group without access in between
+short-title: Change a role by adding first, then removing
+summary: "SharePoint lets one principal hold several role definitions on the same object, so add the new role first and remove the old one second. A hardening pass that blindly removes every other built-in role and re-adds the target also writes on a healthy site: 172 writes per new browser in one measured app"
+tags: [permissions, security, rest-api, provisioning]
+applies-to: SharePoint Online
+last-reviewed: 2026-12-24
+---
+
+# Change a role by adding first, then removing
+
+> **Bottom line.** One principal can hold two role definitions on the same list at once, and removing one leaves the other in place. So read the assignments, add the missing role first, then remove only the roles that are really there. If the read or the add fails, remove nothing.
+>
+> **Ve zkratce.** Jeden principal může mít na témže seznamu dvě úrovně oprávnění naráz a odebrání jedné nechá druhou být. Přiřazení proto nejdřív přečti, přidej chybějící roli a teprve pak odeber jen ty role, které tam opravdu jsou. Když se nepovede čtení nebo přidání, neodebírej nic.
+
+## Symptom
+
+A provisioning step sets "group X has role Y on this list" by removing every other built-in role and then adding Y:
+
+- a user who opens the app while an administrator's browser runs the step can get a 403 on a list they normally use;
+- if the add fails (429, a closed tab), the group stays without access until somebody runs the step again;
+- the step writes on every run, even when the permissions were already correct. In one measured app this was 134 removes and 38 adds each time an administrator opened it in a new browser.
+
+## Cause
+
+`removeroleassignment` for a role that the principal does not have returns success, so a blind loop over all built-in roles looks harmless and never reports anything. The order "remove, then add" also looks natural, as if a principal could hold only one role. It can hold several, and the effective permissions are their union.
+
+## Fix
+
+```
+acl = GET {list}/roleassignments?$expand=Member,RoleDefinitionBindings
+if the read failed            -> stop, report "not done", remove nothing
+if target role is missing     -> POST {list}/roleassignments/addroleassignment(principalid={id},roledefid={target})
+if the add failed             -> stop, keep the old role, report "not done"
+for each other built-in role the principal really has
+                              -> POST {list}/roleassignments/removeroleassignment(principalid={id},roledefid={role})
+re-read and verify before writing any "done" marker
+```
+
+- Decide what to remove from the bindings you read, not from a fixed list of roles.
+- Leave custom permission levels alone unless your policy says otherwise.
+- An unreadable list of assignments is not an empty one. Returning `[]` on error makes the final "only allowed principals are here" check pass by mistake.
+- When raising access the order does not cost anything. When lowering it, the principal keeps the old, wider access for the length of one request.
+
+## How to test it
+
+Use a fake site that keeps the real state of the assignments and records every moment when a principal has no role:
+
+- a healthy list produces zero writes;
+- a role change produces the add before the remove;
+- fail each single read in turn, and no principal may ever end up without a role.
+
+## Sources
+
+- Measured on SharePoint Online on a throwaway list: Edit and Contribute held together by one group, after removing Edit the group kept Contribute.
+- [Role assignments, role definitions, and inheritance](https://learn.microsoft.com/sharepoint/dev/general-development/role-inheritance-elevation-of-privilege-and-password-changes-in-sharepoint)
+- Related: [Narrowing to Read leaves the principal with nothing](narrowing-to-read-checks-view-before-stripping-write.md)
