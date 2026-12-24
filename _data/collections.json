@@ -132,7 +132,7 @@
         {"path": "gotchas/search/kql-or-escapes-your-scope-filter.md", "why": "An explicit AND binds tighter than OR, so an unparenthesised OR escapes a scope filter joined with AND; parentheses alone are not enough either."},
         {"path": "gotchas/search/kql-same-property-restrictions-are-ored.md", "why": "Two restrictions on the same property are joined with OR, so a size or date range matches everything; write ranges explicitly."},
         {"path": "gotchas/search/nocrawl-on-a-library-silently-blinds-your-rag.md", "why": "A library excluded from search returns 0 with no error, so search based AI never sees it; check NoCrawl first."},
-        {"path": "gotchas/search/duplicate-trimming-hides-file-copies.md", "why": "Search collapses identical files by default, so a duplicate finder reports none exactly when perfect copies exist."},
+        {"path": "gotchas/search/duplicate-trimming-hides-file-copies.md", "why": "The Search REST API collapses identical files by default, so a duplicate finder reports none exactly when perfect copies exist."},
         {"path": "gotchas/search/graph-search-raw-question-returns-nothing.md", "why": "Passing a user's question as queryString returns 0 hits; turn it into keywords and treat what's new as a listing."},
         {"path": "gotchas/search/sp-search-inflected-languages-need-prefix-wildcards.md", "why": "KQL matches exact word forms with implicit AND, so inflected languages miss; add stem* variants and relax before giving up."},
         {"path": "gotchas/search/scope-search-to-a-list-of-sites-refinementfilters.md", "why": "To limit search to a list of sites use postquery RefinementFilters; or() with one value returns zero rows, use equals()."}

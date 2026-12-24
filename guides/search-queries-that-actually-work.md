@@ -56,7 +56,7 @@ Prefix wildcard `term*` works; suffix `*term` doesn't. Property queries need **m
 - `rowlimit` caps at **500** per page; page with `startrow`.
 - Total is in `TotalRows` — treat it as an *estimate*, it can shift between pages.
 - Sorting works only on sortable managed properties — notoriously, [analytics counts sort only by `ViewsLifeTime`](../gotchas/search/viewsx-properties-sort-only-by-viewslifetime.md).
-- Deduplication is on by default and silently merges similar documents — add `&trimduplicates=false` when you need every item (inventories, audits).
+- Deduplication is on by default and silently merges similar documents — add `&trimduplicates=false` when you need every item (inventories, audits). A `TotalRowsIncludingDuplicates` higher than the rows you got is the sign that [something was hidden](../gotchas/search/duplicate-trimming-hides-file-copies.md).
 
 ## 4. Managed properties — where good queries go to die
 
