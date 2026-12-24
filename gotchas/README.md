@@ -142,6 +142,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [List web part ignores `ColumnWidth`](lists/list-web-part-ignores-view-column-width.md) | Widths stored in the view apply on the list page but not in the List web part, so buttons get cut off; a rowFormatter adapts |
 | [Links to `.md` files open the split editor, not a reading view](lists/markdown-file-link-opens-the-split-editor.md) | SharePoint renders Markdown natively, but a plain file link shows source and preview side by side; embed.aspx with UniqueId shows only the rendered text |
 | [Form header JSON behaves differently from view JSON](lists/list-form-header-formatter-differs-from-views.md) | JSON copied from a view into a list form header renders, but setValue buttons are dead, lookupValue is empty, rich text shows raw HTML, and a field hidden from the edit form has no value |
+| [Plumsail form restores stale local values](lists/plumsail-form-restores-stale-local-values.md) | An edit form kept field values in localStorage per item and restored them over the server data; a disabled rich text field is only covered, so the editor under it stays editable |
 
 ### permissions/
 
