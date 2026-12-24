@@ -27,7 +27,7 @@ SharePoint Online, December 2026, read-only calls from a site page:
 | file in this site, `ListItemAllFields?$select=MissingColumn` | `200`, property not in the body |
 | file in **another site collection** | `400`, `-2147024809, System.ArgumentException`, "Server relative urls must start with SPWeb.ServerRelativeUrl" |
 | the same file asked from the **root** site | `404` |
-| file that does not exist | `404` |
+| file that does not exist (a file you cannot read [answers 404 too](../permissions/head-on-a-denied-file-returns-200-from-accessdenied.md)) | `404` |
 
 ## Fix
 
@@ -39,7 +39,7 @@ async function readFlag(webUrl, path, column) {
   const r = await fetch(`${webUrl}/_api/web/GetFileByServerRelativePath(decodedurl='${p}')/ListItemAllFields?$select=${column}`,
     { headers: { Accept: 'application/json;odata=nometadata' } });
   if (r.ok) return { known: true, value: (await r.json())[column] || '' }; // no column = no flag
-  return { known: false, status: r.status };                               // 400/404 = wrong web or missing file, 403/429/5xx = try later
+  return { known: false, status: r.status };                               // 400/404 = wrong web, missing file or no access; anything else = the read failed
 }
 
 // Not known because of 400/404 → find the web the file really belongs to and ask there.
