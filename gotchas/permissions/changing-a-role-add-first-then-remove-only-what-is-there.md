@@ -17,13 +17,13 @@ last-reviewed: 2026-12-24
 
 A provisioning step sets "group X has role Y on this list" by removing every other built-in role and then adding Y:
 
-- a user who opens the app while an administrator's browser runs the step can get a 403 on a list they normally use;
+- a user who opens the app while an administrator's browser runs the step can hit the gap and be refused on a list they normally use (this follows from the order of the writes, we did not catch it live);
 - if the add fails (429, a closed tab), the group stays without access until somebody runs the step again;
 - the step writes on every run, even when the permissions were already correct. In one measured app this was 134 removes and 38 adds each time an administrator opened it in a new browser.
 
 ## Cause
 
-`removeroleassignment` for a role that the principal does not have returns success, so a blind loop over all built-in roles looks harmless and never reports anything. The order "remove, then add" also looks natural, as if a principal could hold only one role. It can hold several, and the effective permissions are their union.
+`removeroleassignment` for a role that the principal does not have returns success (all 134 answered 204 on a site whose roles were already correct), so a blind loop over all built-in roles looks harmless and never reports anything. The order "remove, then add" also looks natural, as if a principal could hold only one role. It can hold several on the same object.
 
 ## Fix
 
@@ -53,5 +53,5 @@ Use a fake site that keeps the real state of the assignments and records every m
 ## Sources
 
 - Measured on SharePoint Online on a throwaway list: Edit and Contribute held together by one group, after removing Edit the group kept Contribute.
-- [Role assignments, role definitions, and inheritance](https://learn.microsoft.com/sharepoint/dev/general-development/role-inheritance-elevation-of-privilege-and-password-changes-in-sharepoint)
+- [Authorization, users, groups, and the object model in SharePoint](https://learn.microsoft.com/en-us/sharepoint/dev/general-development/authorization-users-groups-and-the-object-model-in-sharepoint) — users and groups are assigned to one or more role definitions on a website, list, folder or document.
 - Related: [Narrowing to Read leaves the principal with nothing](narrowing-to-read-checks-view-before-stripping-write.md)
