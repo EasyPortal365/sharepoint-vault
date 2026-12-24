@@ -4,7 +4,7 @@ short-title: A zip-bomb guard on a private JSZip field fails open
 summary: "`entry._data.uncompressedSize` is an implementation detail, and `undefined → allow` turns the next library upgrade into a silent loss of protection; read the declared sizes from the ZIP central directory instead"
 tags: [spfx, client-side, security, office-files]
 applies-to: SharePoint Online (SPFx, any browser client)
-last-reviewed: 2026-09-19
+last-reviewed: 2026-12-24
 ---
 
 # Your zip-bomb guard reads a private JSZip field — and fails open on the next upgrade
@@ -115,6 +115,7 @@ if (exceedsCap(buffer, /^word\/.+\.xml$/, MAX_CHARS)) throw new Error(TOO_LARGE_
 ## Notes
 
 - **The declared size may lie**, because the attacker writes it. It can only lie *downwards*, though, and that direction is covered by the second layer: cap the string you actually produced (`text.length`) as well. This is a cheap first gate, not the only defence.
+- **A declared-size gate only covers the entries you measured.** If the guard sums parts by path pattern while the library inflates every entry, resolves the main document through relationships, or finds an end record your scan missed, the payload simply sits where the guard does not look. On a shared server that is an outage, not a frozen tab — see [the guard and the library read different archives](../security/zip-size-guard-and-the-library-read-different-archives.md) for the re-pack approach.
 - **ZIP64** stores `0xFFFFFFFF` as a sentinel and the real size in an extra header. Do not bother parsing it — an archive that needs ZIP64 is over any sane client-side cap by definition.
 - **Comparing bytes against a character limit is fine here** and errs the safe way: UTF-8 bytes are always ≥ characters, so the estimate is conservative.
 - **Guard the guard.** A cap this quiet deserves a build-time check that (a) the private field appears nowhere in live code and (b) the cap sits *before* the parser call in every extraction path — and the check must be run against deliberately sabotaged sources, or it can pass while measuring nothing.
