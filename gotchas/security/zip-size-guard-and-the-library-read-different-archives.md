@@ -19,8 +19,8 @@ before it lets a library touch the file. That check is necessary and, on its own
 
 ## Symptom
 
-A crafted `.docx` / `.xlsx` passes the size guard and still inflates to hundreds of megabytes
-inside the parsing library, taking the worker — and every other request on the instance — with it.
+A crafted `.docx` / `.xlsx` passes the size guard and still inflates far past the cap inside the
+parsing library. On a shared instance that memory is taken from every other request.
 
 ## Cause
 
@@ -32,7 +32,6 @@ The guard and the library parse the same bytes with different rules:
 | the main document is `word/document.xml` | **mammoth resolves it through the relationships part** — it may live anywhere under any name, e.g. `word/media/image1.png` |
 | the end-of-central-directory record is at the very end | **JSZip finds it behind kilobytes of trailing padding** |
 | the declared entry count is the entry count | JSZip keeps reading central headers **while the signature matches**, whatever the count says |
-| ZIP64 means “too big, reject” | the library reads ZIP64 happily if your scan missed the sentinel |
 
 Each row is an independent way to put an oversized part where the guard does not look. Patching
 them one by one is a race against the next library release.

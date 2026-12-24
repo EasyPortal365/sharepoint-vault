@@ -18,29 +18,30 @@ per-user daily counter. The obvious implementation is wrong in a way no sequenti
 
 ## Symptom
 
-A user with a daily limit of 50 ends the day at 63. Nothing was forged: a client simply sent a
-burst of requests while the counter stood at 49. All of them were answered.
+A user's counter ends the day above the daily limit. Nothing was forged: a client simply sent a
+burst of requests while the counter stood just under the limit, and every one of them was answered.
 
 ## Cause
 
 ```
-read count (49 < 50 → allow)   ──►   call the model (seconds)   ──►   write count + 1
+read count (under the limit → allow)   ──►   call the model (seconds)   ──►   write count + 1
 ```
 
 The check and the write are separated by the slowest step of the whole request. Every request
-that arrives inside that window reads 49. A second, quieter hole usually sits next to it: the
+that arrives inside that window reads the same count. A second, quieter hole often sits next to it: the
 gate guards one branch of one endpoint, while helper calls that reach the same paid resource
 (planning, re-ranking, image or PDF pre-processing) are never counted at all.
 
 ## Fix
 
 Reserve first, with optimistic concurrency. Table Storage gives you everything needed:
-a `PUT` with `If-Match: <etag>` fails with **412** when someone else wrote in between, and an
-insert (`POST`) of an existing row fails with **409**.
+a `PUT` with `If-Match: <etag>` fails with **412** (`UpdateConditionNotSatisfied`) when someone
+else wrote in between, and an insert (`POST`) of an existing row fails with **409**
+(`EntityAlreadyExists`) — see [Table Storage error codes](https://learn.microsoft.com/rest/api/storageservices/table-service-error-codes).
 
 ```ts
 async function reserve(day: string, user: string, limit: number): Promise<'ok' | 'limit' | 'busy' | 'failed'> {
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     if (attempt) await sleep(5 + Math.random() * 25 * attempt);      // spread the colliding writers
     const row = await readRow(day, user);                            // 404 → { count: 0, etag: '' }
     if (!row) return 'failed';                                       // storage down: decide fail-open/closed HERE
@@ -75,7 +76,8 @@ Then, around the expensive call:
 - **Ship a new cap in measure-only mode first** (record the overrun, let the request pass) and
   enforce it once real numbers exist. A hard cap guessed at a desk degrades honest users.
 - **The test has to be concurrent.** Fire N requests with `Promise.all` against a fake table
-  that really enforces ETags and assert that exactly `limit` succeed. A sequential test is green
-  for the broken and the fixed version alike.
+  that really enforces ETags and assert that exactly `limit` succeed (for example 20 parallel
+  requests against a limit of 5 — exactly 5 may pass). A sequential test is green for the broken
+  and the fixed version alike.
 - The reservation adds one read and one write before every call. Measure the added latency on
   the first response rather than assuming it is free.
