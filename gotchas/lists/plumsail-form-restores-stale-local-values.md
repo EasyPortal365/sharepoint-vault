@@ -32,7 +32,7 @@ The form stores each field in `localStorage` under a key built from the list URL
 fd_sites/<site>/Lists/<list>_<itemId>_<fieldName>
 ```
 
-The keys were there after merely opening the form, without a save. On the next open the stored value won over the server value.
+The keys were there after merely opening the form, without a save. On the next open the stored value won over the server value; after the keys were removed, the same item read correctly. We did not save the form in that state, so writing the old values back is the expected consequence, not a measured one.
 
 ## Fix
 
@@ -54,7 +54,7 @@ Drafts of unsubmitted items are left alone, because the handler returns early fo
 
 ## Second trap: a disabled rich text field
 
-`fd.field("Notes").disabled = true` on an enhanced rich text field draws a `.fd-editor-overlay` over the editor. The mouse is blocked, but the body of the iframe still reports `isContentEditable === true` and the iframe keeps `tabIndex` 0. The overlay also covers the scrollbar, so a long answer cannot be read to the end.
+`fd.field("Notes").disabled = true` on an enhanced rich text field draws a `.fd-editor-overlay` over the editor. The mouse is blocked, but the body of the iframe still reports `isContentEditable === true` and the iframe keeps `tabIndex` 0. The overlay sits on top of the whole editor, so expect a long answer to be hard to scroll as well (inferred from the layout, not measured).
 
 Switch the editor itself to read-only, and only then hide the overlay:
 
