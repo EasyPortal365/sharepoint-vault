@@ -41,7 +41,7 @@ On a new site, custom scripts disabled, as a site collection admin:
 
 ## Fix
 
-1. Do through REST what REST can do: `MembersCanShare`, the lockdown feature, list-level `NoCrawl`, unique permissions on lists and folders.
+1. Do through REST what REST can do: `MembersCanShare`, the lockdown feature, list-level `NoCrawl`, unique permissions on lists and folders. On a site that already has content, [links made before `MembersCanShare = false` keep working](../permissions/contribute-sharing-link-bypasses-broken-inheritance.md) until the shared file inherits again.
 2. For web `NoCrawl` and access requests, show a link to the settings page and name it as a manual step — not as "done".
 3. After any write to a web setting, read the value back and report what you read. A step that returned 200 but did not change the value is a deviation, not a success.
 4. Show the result as a measurement: each setting verified, deviating, or "could not be read" — never "OK" for something that was not read.

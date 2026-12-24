@@ -19,6 +19,18 @@
     (Set-PnPFileCheckedIn) destroys or publishes somebody's unsaved work, so
     it deliberately stays a human decision.
 
+    KNOWN LIMITS for files that were never checked in:
+    - Other people's files of this kind may be missing from the report. In
+      our test (December 2026) the REST file list stayed empty for an
+      account with Edit, and even with Edit plus Override List Behaviors.
+      We have not measured whether the list query used here returns them.
+    - NeverCheckedIn looks for a version below 1.0. A library that keeps
+      only major versions can number such a file 1.0, and the column then
+      says False.
+    To be sure, open Library settings > Manage files which have no checked
+    in version. See gotchas/permissions/
+    never-checked-in-files-need-two-permissions-to-take-over.md
+
     Module note: uses PnP.PowerShell - the official SharePoint Online
     Management Shell cannot reach list content.
 
@@ -54,9 +66,8 @@
 
 .NOTES
     Requires : PnP.PowerShell 2.x or newer (Install-Module PnP.PowerShell)
-    Auth     : Interactive (browser) sign-in per site. You need at least
-               Manage Lists to see files checked out by other people; a
-               plain member sees only their own and the report will look
+    Auth     : Interactive (browser) sign-in per site. Run it as a
+               site owner; with fewer permissions the report can look
                deceptively clean.
     Samples  : scripts/sample-outputs.md - what this prints, from a real run
     Source   : https://github.com/EasyPortal365/sharepoint-vault
