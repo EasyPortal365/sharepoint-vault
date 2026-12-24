@@ -15,8 +15,10 @@ last-reviewed: 2026-12-24
 
 ## Symptom
 
-- A recipient occasionally gets the same reply twice, typically with larger attachments or on a slow connection.
-- Replies end up as "failed" although nothing is wrong with them. The common factor is a colleague without Send As on the shared mailbox who had the app open.
+Both were found by reading the code and reproduced in unit tests, not reported from production:
+
+- A recipient can get the same reply twice when sending takes longer than the lock lives, for example with larger attachments.
+- A reply ends up as "failed" although nothing is wrong with it, because a colleague without rights on the shared mailbox had the app open.
 
 ## Cause
 
@@ -25,7 +27,7 @@ last-reviewed: 2026-12-24
 
 ## Fix
 
-**Claim before sending.** Read the item fresh, then write a timestamp with the ETag you just read. Only one tab gets a success; the other gets 412.
+**Claim before sending.** Read the item fresh, then write a timestamp with the ETag you just read. Only one tab gets a success; the other gets 412 [1].
 
 ```ts
 const row = await getItem(id);                       // bypass the browser cache
@@ -42,14 +44,23 @@ return res.status === 412 ? 'taken' : 'mine';
 
 | Graph answer | Meaning | Item |
 |---|---|---|
-| 403 `ErrorSendAsDenied`, `ErrorAccessDenied` | the user lacks Send As / Full Access | release the claim, keep it queued |
-| 404 `ErrorItemNotFound` on the shared mailbox | the user lacks Full Access ([details](../graph/shared-mailbox-without-fullaccess-returns-404-inbox-not-found.md)) | release the claim, keep it queued |
-| 403 `ErrorMessageSubmissionBlocked`, 400 invalid recipient | the send itself was refused | mark as failed |
+| 403 `ErrorSendAsDenied` [2] | the user has neither Send As nor Send on Behalf | release the claim, keep it queued |
+| `ErrorAccessDenied` [3] | the account lacks the rights for the action | release the claim, keep it queued |
+| 404 `ErrorItemNotFound` on the shared mailbox | the user lacks Full Access ([measured when reading the inbox](../graph/shared-mailbox-without-fullaccess-returns-404-inbox-not-found.md), assumed for sending) | release the claim, keep it queued |
+| `ErrorInvalidRecipients`, `ErrorSubmissionQuotaExceeded` [3] | the send itself was refused | mark as failed |
+
+Sending through `/users/{shared}/…` needs Full Access in addition to Send As or Send on Behalf [2]. The codes marked [3] are documented for Exchange Web Services; check which HTTP status Graph pairs them with in your tenant, and decide by the code rather than by the status alone.
 
 Show the team that something is waiting and for which mailbox, otherwise a queue nobody may send stays silent. Remember the refusal for a few minutes so that the tab does not retry every item on every poll.
 
 ## Verify
 
 - Two tabs started at the same moment over one queued item: exactly one send.
-- The user without Send As runs the loop: the item is still pending and unclaimed. The next user with the permission sends it.
-- The behaviour above is covered by unit tests against a fake list with ETags and a fake Graph; the exact error codes per tenant setup should be confirmed on your own mailbox.
+- The user without rights on the mailbox runs the loop: the item is still pending and unclaimed. The next user with the permission sends it.
+- The behaviour above is covered by unit tests against a fake list with ETags and a fake Graph; it has not been run against a live mailbox yet.
+
+## Sources
+
+1. [Working with lists and list items with REST – ETag values](https://learn.microsoft.com/sharepoint/dev/sp-add-ins/working-with-lists-and-list-items-with-rest)
+2. [Send Outlook messages from another user](https://learn.microsoft.com/graph/outlook-send-mail-from-other-user)
+3. [Exchange Web Services ResponseCode](https://learn.microsoft.com/exchange/client-developer/web-service-reference/responsecode)
