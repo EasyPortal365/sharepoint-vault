@@ -43,10 +43,12 @@ Microsoft's table calls it **Override Check-Out**, the permission level page cal
 - **Let an owner do it.** Full Control has both permissions, and takeovers are rare.
 - **If a team has to do it regularly**, give it a custom level: Edit plus Override List Behaviors, on that library only. The same bit lets the team [edit items other people created](editing-others-items-needs-override-list-behaviors.md) on lists with item-level security, so don't assign it to the whole site without a reason.
 - **Finish the job.** A file you took over but did not check in is still hidden from the others, only now it is hidden behind you.
-- **Don't trust an empty list from a script.** REST answered HTTP 200 with no files even to an account that could see them on the settings page. For an inventory, CSOM has a separate call, [`List.GetCheckedOutFiles()`](https://learn.microsoft.com/dotnet/api/microsoft.sharepoint.client.list.getcheckedoutfiles?view=sharepoint-csom). We have not measured which permissions it needs.
+- **Don't trust an empty list from a script.** REST answered HTTP 200 with no files even to an account that could see them on the settings page. A list query on `CheckoutUser` left out other people's files even when a site collection administrator ran it.
+- **For an inventory, use [`List.GetCheckedOutFiles()`](https://learn.microsoft.com/dotnet/api/microsoft.sharepoint.client.list.getcheckedoutfiles?view=sharepoint-csom) in CSOM.** Run by a site collection administrator, it returned exactly the never-checked-in files, other people's included. We have not measured lower permissions. In our test, `ServerRelativePath` came back with the site path in it twice.
+- **Don't recognize these files by version.** In a library with major versions only, a file that was never checked in already says 1.0.
 - **Remove the cause.** If nobody needs mandatory check-out, turn off **Require Check Out** in the library's versioning settings.
 
 ## See also
 
-- [Get-CheckedOutFilesReport.ps1](../../scripts/lists-and-libraries/Get-CheckedOutFilesReport.ps1) — a report of checked-out files; read its known limits first
+- [Get-CheckedOutFilesReport.ps1](../../scripts/lists-and-libraries/Get-CheckedOutFilesReport.ps1) — a report of checked-out files, including the ones that were never checked in
 - [Editing others' items needs Override List Behaviors](editing-others-items-needs-override-list-behaviors.md)
