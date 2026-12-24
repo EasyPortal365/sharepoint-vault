@@ -15,7 +15,7 @@ last-reviewed: 2026-12-24
 
 ## Symptom
 
-Somebody says they uploaded a file last month. Nobody else can find it: not in the library, not in search, not by its address. A colleague with Edit goes to take the file over and gets **Access Denied** on the settings page, although Edit includes Manage Lists.
+Somebody says they uploaded a file last month. Nobody else can find it: not in the library, not by its address. A colleague with Edit goes to take the file over and gets **Access Denied** on the settings page, although Edit includes Manage Lists.
 
 ## Measured (SharePoint Online, 2026-12-24)
 
