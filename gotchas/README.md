@@ -106,6 +106,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Retention blocks deleting a non-empty folder](rest-api/retention-policy-blocks-deleting-a-non-empty-folder.md) | `folder/recycle()` returns `500 -2130575223` on sites under a Purview retention policy; recycle files one by one, then empty folders bottom-up |
 | [Required check-out: `CheckIn` never leaves SPFx, name collision answers 423](rest-api/checkin-never-sent-and-423-on-forced-checkout.md) | A bodyless POST (`CheckIn`, `CheckOut`, `Publish`) with an empty `OData-Version` and no `Content-Type` throws inside `SPHttpClient`; and `AddUsingPath(Overwrite=false)` over a free file returns 423 “is not checked out” — decide by the file's state, not by the status |
 | [Client-side outbox needs a claim per item](rest-api/client-side-outbox-needs-a-claim-per-item.md) | A time-limited lock does not stop two open tabs from sending one queued e-mail twice; claim each item with `IF-MATCH`, and leave it queued when Graph refuses the sender's rights |
+| [ListItemAllFields – unknown column is 200, another site is 400](rest-api/listitemallfields-unknown-column-is-200-another-site-is-400.md) | `GetFileByServerRelativePath(...)/ListItemAllFields?$select=<column>` returns 200 without the property when the library has no such column (unlike `/items?$select=`, which returns 400); a 400 with System.ArgumentException means the file belongs to another site collection – ask `SP.Web.GetWebUrlFromPageUrl` for its web and read it there |
 
 ### lists/
 
