@@ -9,9 +9,9 @@ last-reviewed: 2026-12-25
 
 # Polling a mailbox with a "read up to" timestamp
 
-> **Bottom line.** A common intake loop stores "last run", reads `receivedDateTime ge (lastRun − 24 h)` with `$top=25` and skips what it already has. Two silent failures follow. A message whose attachment failed is lost, because the mark moves on and the overlap runs out. And once more than 25 messages arrive within the overlap, every run reads the same 25 finished ones and never reaches the rest. Count only **new** work against the limit, follow `@odata.nextLink`, and never move the mark past the oldest failed message.
+> **Bottom line.** A common intake loop stores "last run", reads `receivedDateTime ge (lastRun − 24 h)` with `$top=25` and skips what it already has. Two silent failures follow. A message whose attachment failed is lost, because the mark moves on and the overlap runs out. And once more than 25 messages arrive within the overlap, a run spends its whole limit on finished ones: if a cut-off run moves the mark only to the last message it read, every next run reads the same 25; if it moves the mark to "now", the rest drops out of the window. Count only **new** work against the limit, follow `@odata.nextLink`, and never move the mark past the oldest failed message.
 >
-> **Ve zkratce.** Obvyklá smyčka si pamatuje „poslední běh“, čte `receivedDateTime ge (poslední běh − 24 h)` s `$top=25` a přeskakuje, co už má. Tiše se pak stanou dvě věci. Zpráva, jejíž příloha selhala, se ztratí, protože se značka posune a překryv vyprší. A jakmile v překryvu přijde víc než 25 zpráv, každý běh čte stejných 25 hotových a ke zbytku se nedostane. Do limitu počítejte jen **novou** práci, jděte po `@odata.nextLink` a značku nikdy neposouvejte za nejstarší zprávu, která selhala.
+> **Ve zkratce.** Obvyklá smyčka si pamatuje „poslední běh“, čte `receivedDateTime ge (poslední běh − 24 h)` s `$top=25` a přeskakuje, co už má. Tiše se pak stanou dvě věci. Zpráva, jejíž příloha selhala, se ztratí, protože se značka posune a překryv vyprší. A jakmile v překryvu přijde víc než 25 zpráv, běh vyčerpá celý limit na hotových: když se značka po uříznutém běhu posune jen na poslední přečtenou zprávu, čte každý další běh stejných 25; když se posune na „teď“, zbytek z okna vypadne. Do limitu počítejte jen **novou** práci, jděte po `@odata.nextLink` a značku nikdy neposouvejte za nejstarší zprávu, která selhala.
 
 ## Fix
 
@@ -39,4 +39,5 @@ save(heldFrom && heldFrom < mark ? heldFrom : mark); // compare as dates in real
 
 ## Notes
 
-- Found in a code review of an SPFx intake running in the browser, and reproduced in unit tests with a fake mailbox; not measured against a live mailbox.
+- Found in a code review of an SPFx intake running in the browser. The lost attachment and the stall (mark moved to the last message read) were reproduced in unit tests with a fake mailbox; the returning rejected document was reproduced with a scan-library source that works the same way. Not measured against a live mailbox.
+- Paging and query rules per Microsoft Learn: apply the entire `@odata.nextLink` URL, and put a property used in `$orderby` first in `$filter` too, otherwise Graph returns `InefficientFilter` — [List messages](https://learn.microsoft.com/en-us/graph/api/user-list-messages?view=graph-rest-1.0). Reading a shared mailbox with `Mail.Read.Shared`: [Get Outlook messages in a shared or delegated folder](https://learn.microsoft.com/en-us/graph/outlook-share-messages-folders).
