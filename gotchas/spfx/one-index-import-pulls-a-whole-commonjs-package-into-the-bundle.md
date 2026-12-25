@@ -32,6 +32,7 @@ Tree shaking works on ES module syntax (see the [webpack guide](https://webpack.
   ```
 
 - Type-only imports are free: TypeScript removes them.
+- Check what the module file itself requires. A deep import does not help when that file pulls in a big sibling: one of our "write a log entry" modules imported a small read helper from a service that in turn loaded a 117 kB data table. Moving the helper to its own file fixed it.
 - Long term, ship ES modules and `"sideEffects": false` in the package. Deep imports are the fix that does not require touching every consumer.
 
 ## Keep it fixed
