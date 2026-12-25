@@ -45,4 +45,4 @@ GET /me/messages
 ## Notes
 
 - When you combine `$filter` and `$orderby` on messages, the properties in `$orderby` must also appear in `$filter`, in the same order and first. Filtering and sorting only by `receivedDateTime` satisfies that. See [List messages](https://learn.microsoft.com/en-us/graph/api/user-list-messages).
-- If you run server-side, [delta query](https://learn.microsoft.com/en-us/graph/delta-query-messages) or change notifications are a better fit. The approach above is for solutions that only run while a page is open.
+- If you run server-side, [delta query](https://learn.microsoft.com/en-us/graph/delta-query-messages) (it tracks one folder at a time) or change notifications are a better fit. The approach above is for solutions that only run while a page is open.

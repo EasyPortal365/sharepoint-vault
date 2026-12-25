@@ -8,9 +8,9 @@ last-reviewed: 2026-12-25
 
 # One import from a CommonJS package index pulls the whole package into your extension bundle
 
-> **Bottom line.** An Application Customizer loads on every page, so its bundle size is everybody's page load. If a shared package is compiled to CommonJS, importing one helper from its index makes webpack keep every module the index re-exports. In our case eight small helpers cost 380 kB of a 467 kB minified bundle; importing the module files directly brought it to 87 kB.
+> **Bottom line.** An Application Customizer loads on every page, so its bundle size is everybody's page load. If a shared package is compiled to CommonJS, importing one helper from its index makes webpack keep every module the index re-exports. In our case fifteen small helpers cost 380 kB of a 467 kB minified bundle; importing the module files directly brought it to 87 kB.
 >
-> **Ve zkratce.** Application Customizer se načítá na každé stránce, takže velikost jeho bundlu platí každý návštěvník. Když je sdílený balíček přeložený do CommonJS, import jedné funkce z jeho indexu donutí webpack nechat v bundlu všechno, co index vyváží. Osm malých funkcí nás stálo 380 kB ze 467 kB; po přímých importech souborů modulů má bundle 87 kB.
+> **Ve zkratce.** Application Customizer se načítá na každé stránce, takže velikost jeho bundlu platí každý návštěvník. Když je sdílený balíček přeložený do CommonJS, import jedné funkce z jeho indexu donutí webpack nechat v bundlu všechno, co index vyváží. Patnáct malých funkcí nás stálo 380 kB ze 467 kB; po přímých importech souborů modulů má bundle 87 kB.
 
 ## Symptom
 
@@ -18,7 +18,7 @@ A "thin shell" extension that should be a few dozen kilobytes is several hundred
 
 ## Cause
 
-Tree shaking works on ES module syntax. A package built with `"module": "commonjs"` exposes an `index.js` full of `require()` calls and getters. Webpack can analyse some CommonJS exports, but it has to keep modules whose side effects it cannot rule out, and a re-exporting index references all of them. If that package requires a second one through *its* index, you get both.
+Tree shaking works on ES module syntax (see the [webpack guide](https://webpack.js.org/guides/tree-shaking/)). A package built with `"module": "commonjs"` exposes an `index.js` full of `require()` calls and getters. Webpack can analyse some CommonJS exports, but it has to keep modules whose side effects it cannot rule out, and a re-exporting index references all of them. If that package requires a second one through *its* index, you get both.
 
 ## Fix
 
