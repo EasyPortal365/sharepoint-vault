@@ -4,7 +4,7 @@ short-title: Created/Modified on a document library
 summary: A plain MERGE reports 204 and SharePoint overwrites both with "now"; Contribute and Edit users cannot backdate at all (200, no HasException, "now"), site collection admins can; `ValidateUpdateListItem` + `bNewDocumentUpdate` is the only path that holds, it wants the web's locale format (the error message tells you which), reads it in the web's regional time zone rather than the browser's, truncates to the minute even when you send seconds, and drops `Author` without a word unless all four author/date fields arrive together
 tags: [lists, document-library, rest-api, metadata, dates, timezone, authorship]
 applies-to: SharePoint Online
-last-reviewed: 2026-11-18
+last-reviewed: 2026-12-25
 ---
 
 # Backdating documents: Created/Modified and the two ways it silently fails
@@ -190,6 +190,14 @@ every field**, yet `Modified` on the item **and on every version** is "now", whi
 the same call is saved. So the response looks like a successful backdate while nothing was
 backdated. Full Control without site collection admin was not measured.
 
+**Creating** an item is no way around it (measured 2026-12-25). An account that may only view and add
+items on a custom list called `AddValidateUpdateItemUsingPath` with all four fields –
+`Author`, `Editor`, `Created`, `Modified` – pointing at another user and an older date. The
+answer was 200 with no `HasException`, with `bNewDocumentUpdate` both `true` and `false`, and the
+stored item carried the real caller and the real time. The same call as a site collection admin
+stored the other user and the older date. So on an add-only list (approvals, decisions, logs)
+`Author` and `Created` are trustworthy against everyone except site collection admins.
+
 The useful side of this: a version's `Modified` is something a Contribute or Edit user cannot
 forge into the past, so it can serve as a **cut-off** – e.g. "data saved before the day this
 check shipped is trusted as before". A site collection admin can move it, so the cut-off only
@@ -197,7 +205,7 @@ holds against people you would not trust anyway. (In the `/versions` payload
 `SMLastModifiedDate` is the item's real last write, identical on every version;
 `$select=SMLastModifiedDate` on `/items` returns 400.)
 
-> **Ve zkratce.** Uživatel s Přispívat nebo Upravit (ne správce kolekce) dostane na `Modified` dozadu HTTP 200 bez `HasException`, ale uloží se „teď“ – u položky i verzí, ostatní pole ve volání se uloží. Správce kolekce to umí; Úplné řízení bez správce kolekce neměřeno. `Modified` verze proto poslouží jako hranice „uloženo před zavedením kontroly“ proti běžným uživatelům.
+> **Ve zkratce.** Uživatel s Přispívat nebo Upravit (ne správce kolekce) dostane na `Modified` dozadu HTTP 200 bez `HasException`, ale uloží se „teď“ – u položky i verzí, ostatní pole ve volání se uloží. Správce kolekce to umí; Úplné řízení bez správce kolekce neměřeno. Ani při zakládání položky (`AddValidateUpdateItemUsingPath` se všemi čtyřmi poli) přispěvatel cizího autora ani starší datum nepodstrčí, správce kolekce ano. `Modified` verze proto poslouží jako hranice „uloženo před zavedením kontroly“ proti běžným uživatelům.
 
 ## Rule
 
