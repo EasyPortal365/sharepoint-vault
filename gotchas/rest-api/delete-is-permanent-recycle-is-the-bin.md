@@ -4,7 +4,7 @@ short-title: REST `DELETE` on an item is permanent
 summary: The usual delete call skips BOTH recycle bins; `/items(id)/recycle()` is what a “restorable for 93 days” promise needs
 tags: [rest-api, lists, data-loss, retention]
 applies-to: SharePoint Online
-last-reviewed: 2026-09-19
+last-reviewed: 2026-12-25
 ---
 
 # REST `DELETE` on a list item is permanent — `recycle()` is the bin
@@ -62,6 +62,16 @@ Verify it rather than trusting the call name:
 ```http
 GET /_api/web/recyclebin?$select=Title,ItemType,DeletedDate&$top=10&$orderby=DeletedDate desc
 ```
+
+## Undoing your own recycle
+
+Keep the GUID from the `recycle()` response. If a multi-item delete fails halfway, put back what is already in the bin:
+
+```http
+POST /_api/web/RecycleBin('<guid>')/restore()
+```
+
+Measured 2026-12-25 on a list item: the restored item keeps the same `Id`, `Modified` and editor, so lookups and "unchanged since" checks still hold. Before deleting several related items, read `GetList(...)/EffectiveBasePermissions` for every list involved (`DeleteListItems` = `Low & 0x8`) — an append-only list returns 403 to members but works fine for the admin who tests it.
 
 ## Why it bites
 
