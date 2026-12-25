@@ -15,7 +15,7 @@ last-reviewed: 2026-12-25
 
 ## Symptom
 
-You replace classic alerts or a small Power Automate flow with list rules and need the same three rules on several lists. The dialog has no export and the documentation describes only clicking. Or the rules already run and somebody asks why one person never gets an email, or where a rule has gone.
+You replace classic alerts or a small Power Automate flow with list rules and need the same three rules on several lists. The dialog has no export, and the help pages we found describe only the dialog. Or the rules already run and somebody asks why one person never gets an email, or where a rule has gone.
 
 ## Where the dialog is
 
@@ -68,25 +68,25 @@ One tenant, December 2026, a temporary list, emails read from a real mailbox.
 |---|---|
 | Delivery time | about 7 to 70 seconds after the change |
 | Sender | `no-reply@sharepointonline.com`, display name *SharePoint Online* |
-| Content | who changed what, the custom text, and a button that opens the item in the SharePoint form |
+| Content | who changed what, the custom text, and a link to the item in the SharePoint form |
 | Is the person who made the change notified? | **Yes**, for all three rules |
-| Do items written through REST fire rules? | **Yes**, the same as items saved in the form |
+| Do items written through REST fire rules? | **Yes**, for all three rules; a new item saved in the form was checked too |
 | Does an unrelated edit fire the status rule? | No |
 | Does an item *created* as Done fire the status rule? | Not measured; the rule is of the "modified" type, so do not count on it |
 | Recipient with Read | gets the email |
 | Recipient without access to the item | **gets nothing**, and no error appears anywhere we looked |
 | Recipient account without a mailbox | nothing, and no trace of a message in Exchange message trace |
-| @mention in a comment, from the form or through REST | email in under a minute, the link opens that comment |
+| @mention in a comment, from the form or through REST | email in under a minute, the link carries the id of that comment |
 
 ## Permissions
 
 - **Contribute on the list is enough** to create a rule. With Read, both `CreateRuleEx` and `GetAllRules` return 403.
 - **Contribute is also enough to delete someone else's rule.** The call returned 200 and the owner's rule was gone. A rule is a convenience, not a control you can rely on for an audit or a deadline.
-- **A rule keeps running after its author loses access.** Reducing the author to Read, and then removing the author from the list entirely, did not stop it. What happens when the account itself is deleted was not tested.
+- **A rule keeps running after its author loses access.** Reducing the author to Read did not stop it, and neither did removing the author from the list (the author kept Read on the one test item, so that the email could still reach them). What happens when the account itself is deleted was not tested.
 
 ## Before a bulk import
 
-Scripted writes fire rules, so importing 300 tasks sends up to 300 emails. Delete the rules first, and wait a few minutes after the import before creating them again: a rule created 43 seconds *after* an item still sent an email for that item, because rules are evaluated when the change is processed, not when it is made.
+Scripted writes fire rules, so importing 300 tasks sends up to 300 emails. Delete the rules first, and wait a few minutes after the import before creating them again: a rule created 43 seconds *after* an item still sent an email for that item, so rules appear to be evaluated when the change is processed, not when it is made.
 
 If a script creates the items, *Created By* is the script's account, and that is who a "notify the creator" rule writes to. Use a separate person column for the requester.
 
