@@ -8,9 +8,9 @@ last-reviewed: 2026-12-25
 
 # One import from a CommonJS package index pulls the whole package into your extension bundle
 
-> **Bottom line.** An Application Customizer loads on every page, so its bundle size is everybody's page load. If a shared package is compiled to CommonJS, importing one helper from its index makes webpack keep every module the index re-exports. In our case fifteen small helpers cost 380 kB of a 467 kB minified bundle; importing the module files directly brought it to 87 kB.
+> **Bottom line.** An Application Customizer loads on every page, so its bundle size is everybody's page load. If a shared package is compiled to CommonJS, importing one helper from its index makes webpack keep every module the index re-exports. In our case fifteen small helpers cost about 400 kB: importing the module files directly took the shipped bundle from 523 kB to 114 kB minified (136 kB to 37 kB over the wire).
 >
-> **Ve zkratce.** Application Customizer se načítá na každé stránce, takže velikost jeho bundlu platí každý návštěvník. Když je sdílený balíček přeložený do CommonJS, import jedné funkce z jeho indexu donutí webpack nechat v bundlu všechno, co index vyváží. Patnáct malých funkcí nás stálo 380 kB ze 467 kB; po přímých importech souborů modulů má bundle 87 kB.
+> **Ve zkratce.** Application Customizer se načítá na každé stránce, takže velikost jeho bundlu platí každý návštěvník. Když je sdílený balíček přeložený do CommonJS, import jedné funkce z jeho indexu donutí webpack nechat v bundlu všechno, co index vyváží. Patnáct malých funkcí nás stálo asi 400 kB: po přímých importech souborů modulů klesl vydaný bundle z 523 kB na 114 kB (při přenosu ze 136 kB na 37 kB).
 
 ## Symptom
 
@@ -47,4 +47,4 @@ Follow the relative paths from the entry point and fail when you meet `@contoso/
 
 ## Measure without a full build
 
-Compile once with `tsc --module esnext --outDir <temp>` and run webpack in production mode over the single entry file with `@microsoft/*`, `react` and `react-dom` as externals. It takes seconds, and the result was within ten percent of the shipped bundle (467 kB against about 510 kB), which is enough to compare before and after.
+Compile once with `tsc --module esnext --outDir <temp>` and run webpack in production mode over the single entry file with `@microsoft/*`, `react` and `react-dom` as externals. It takes seconds and is good enough to compare before and after, but it is an estimate: it reported 467 kB and 87 kB where the shipped files were 523 kB and 114 kB. Quote the shipped size, not this one.
