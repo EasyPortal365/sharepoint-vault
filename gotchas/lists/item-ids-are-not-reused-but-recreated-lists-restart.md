@@ -2,9 +2,9 @@
 title: List item IDs are never reused after a purge — but a recreated list starts at 1 again
 short-title: Item IDs are never reused — unless the list is recreated
 summary: Purging a list does not rewind its counter, so orphaned rows in a derived list are dead weight; a recreated list restarts at 1 and turns them into wrong-item attributions
-tags: [lists, rest-api, data-modelling, provisioning]
+tags: [lists, rest-api, data-modelling, provisioning, backup, migration]
 applies-to: SharePoint Online, SharePoint Server
-last-reviewed: 2026-09-23
+last-reviewed: 2026-12-25
 ---
 
 # List item IDs are never reused after a purge — but a recreated list starts at 1 again
@@ -39,6 +39,16 @@ The counter lives on the list and only ever moves forward. Deleting items — ev
 1. **Clear the whole graph, not one table.** Write down what references the list by foreign key — statistics, per-user state, attachments, counters, audit rows — and purge it in the same batch. Invalidate their caches too.
 2. **Prefer a stable key over `Id`** when the derived data must outlive a rebuild (a GUID column on the content item, or a slug). `Id` is stable for the life of the *list*, not for the life of the *content*.
 3. **Do not describe the orphans as an attribution bug** unless you have reproduced a list recreation. The failure mode is real but conditional; overstating it sends people fixing the wrong thing.
+
+## Restoring or copying items has the same trap
+
+You cannot write `Id`. An export that drops it as a "system field" and an import that posts the rows back will succeed for every row and still break every relationship. Items 1, 2, 4, 5 come back as 1, 2, 3, 4, so a child row with `ParentId = 4` now belongs to a different parent. No error is raised.
+
+- Export the original `Id` with each row, plus the source site URL and an id-to-email map of the site users.
+- Import parent lists first and keep a map of old id to new id (the POST response returns the new one).
+- Rewrite every reference through that map, including ids stored inside JSON columns and generic "type + id" pairs.
+- Leave a reference empty when it cannot be mapped, and count those. An empty lookup is visible; a wrong one is not.
+- Person ids are per site. Match people by email when the target is another site.
 
 ## How to verify on your own tenant
 
