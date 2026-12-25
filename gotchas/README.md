@@ -298,6 +298,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Read, then write – computed-style reads between writes cost seconds on a SharePoint page](spfx/interleaved-computed-style-reads-freeze-the-page.md) | Copying theme tokens to document.documentElement with a read-write loop forces a full style recalculation per token; on the measured modern page (199 style tags, ~9 100 rules) each one cost ~20 ms, so 51 tokens × 3 effect runs = 2.4–2.9 s of frozen start-up |
 | [Resource Timing buffer is full before your web part starts](spfx/resource-timing-buffer-full-before-your-webpart-loads.md) | performance.getEntriesByType('resource') on a modern SharePoint page stops at 250 entries in Chrome, and the page itself uses them up before a web part reads its first list. Your list requests are simply missing, so a measurement looks like 'no data requests'. Call performance.setResourceTimingBufferSize(5000) right after location.reload() (the buffer still holds ~10 entries then). Also: long-animation-frame entries of ~1 s with almost no blocking mean the frame is waiting, not working (most likely a throttled automation window), so time 'ready' from network phases, not from a setTimeout poll. |
 | [Web URL from a library view URL](spfx/web-url-from-library-view-url.md) | `/sites/x/Contracts/Forms/AllItems.aspx` — a regex that strips known page folders keeps `Contracts` as a subsite, so `_api` calls hit `/sites/x/Contracts/_api` and return 404; take the segment before `Forms` as the library, or use `pageContext.web` |
+| [One import from a CommonJS package index pulls the whole package into your extension bundle](spfx/one-index-import-pulls-a-whole-commonjs-package-into-the-bundle.md) | `import { oneHelper } from '@contoso/utils'` cannot be tree-shaken when the package ships CommonJS; import the module file directly in code that loads on every page, and guard it with a test over the compiled output |
 
 ### app-catalog/
 
@@ -372,6 +373,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [SPFx send-as another mailbox](graph/spfx-send-as-another-mailbox.md) | `/me/sendMail` with `from` needs Mail.Send.Shared + Exchange Send As; the copy lands in the signed-in user's Sent Items |
 | [Duplicate driveItem hits eat the search size](graph/search-driveitem-duplicate-hits-eat-size.md) | `/search/query` can return one file as several hits; dedupe before trimming to `size` and request a reserve |
 | [Search events are UTC with Z and no webLink](graph/search-event-start-is-utc-with-z-no-weblink.md) | `/search/query` event `start.dateTime` ends in `Z`, all-day events are local midnight with `Z`, and there is no `webLink` – merging with `calendarView` by link or raw time doubles every meeting |
+| [Watching a mailbox with the latest N messages loses mail between checks](graph/latest-n-messages-is-not-new-since-last-check.md) | `$top=50&$orderby=receivedDateTime desc` silently loses mail between checks; read ascending from the last checkpoint, page with `nextLink`, and move the checkpoint only as far as you actually read |
 
 ### azure-functions/
 
