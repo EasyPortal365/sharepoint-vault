@@ -1,10 +1,10 @@
 ---
 title: Duplicate trimming hides exactly the file copies you are searching for
 short-title: Duplicate trimming hides the file copies you search for
-summary: The Search REST API collapses identical content by default, so a copy-finder returns "no copies" exactly when perfect copies exist; `trimduplicates=false` on duplicate-hunting queries, and `TotalRowsIncludingDuplicates` shows that something was hidden
-tags: [search, kql, rest-api, duplicates, trimduplicates]
+summary: The Search REST API collapses identical content by default, so a copy-finder returns "no copies" exactly when perfect copies exist; `trimduplicates=false` on duplicate-hunting queries and on library or folder lookups, and `TotalRowsIncludingDuplicates` shows that something was hidden
+tags: [search, kql, rest-api, duplicates, trimduplicates, libraries]
 applies-to: SharePoint Online (Search REST /_api/search/query, KQL)
-last-reviewed: 2026-12-24
+last-reviewed: 2026-12-26
 ---
 
 # Duplicate trimming hides exactly the file copies you are searching for
@@ -45,6 +45,17 @@ We checked one pair of identical files, stored on two sites, as a regular user (
 
 This is one pair in one tenant, not a rule about how the page treats duplicates. The practical point: seeing both copies on the search page does not prove that your query returns both, so test the query itself.
 
+## It hides libraries and folders too
+
+Trimming is not limited to files. Library pages look alike to the index, so a query that lists or looks up **libraries** loses most of the default ones. Measured in one tenant as a regular user (December 2026), `contentclass:STS_List_DocumentLibrary` with `rowlimit=500`:
+
+| | Rows | Of them default libraries (`Shared Documents`) |
+|---|---|---|
+| `trimduplicates=true` | 42 | 2 |
+| `trimduplicates=false` | 165 | 32 |
+
+The nasty part is that a narrow query works. Searching for one site's distinctive name returned five rows and nothing was collapsed; adding a word shared by many site names returned 25 of 106 rows, and the library in question was gone. So a lookup by name can succeed once and fail on the next, slightly longer wording. If your code already knows the library's URL, look it up by `Path:"<library URL>"` instead of repeating the name search.
+
 ## Fix
 
 Disable trimming for queries whose purpose is finding duplicated content:
@@ -67,7 +78,7 @@ Practical notes for a copy-finder feature:
 
 ## Rule
 
-A query that *hunts duplicates* must send `trimduplicates=false`; a query that *serves relevance* must not. Decide per call site — there is no correct global default for both.
+A query that *hunts duplicates* or *looks up containers* (sites, libraries, folders) must send `trimduplicates=false`; a query that *serves relevance* must not. Decide per call site — there is no correct global default for both.
 
 ## See also
 
