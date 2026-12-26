@@ -4,7 +4,7 @@ short-title: Field written but missing from `$select`
 summary: "`$select` is an allowlist; a `snapshot ?? live` fallback silently erases the feature the snapshot exists for"
 tags: [rest-api, odata, diagnostics, data-integrity]
 applies-to: SharePoint Online (any OData $select consumer)
-last-reviewed: 2026-08-12
+last-reviewed: 2026-12-26
 ---
 
 # A field you write is never read back — `$select` is an allowlist and a `??` fallback hides the gap
@@ -45,3 +45,23 @@ The bug survives code review because the write path, the read path and the fallb
 - Prove the snapshot wins: set snapshot ≠ live value on one row and check which number the UI shows. A fallback you have never seen *not* taken is untested code.
 - Compare with `!= null`, not truthiness — `0` is a valid snapshot (a period with a zero allowance) and must not fall through to the live value.
 - If the field is provisioned asynchronously on older sites, keep the field in the *extended* `$select` with a 400-fallback to a narrower select, so old sites degrade instead of failing (see `provisioning-skips-schema-changes-to-existing-fields.md`).
+
+## Why unit tests stay green: a test double that ignores `$select`
+
+The usual fake `get()` returns the whole fixture object for every URL. The real server does not, so a read with a missing column passes every test and fails only on a live site. A typical trail: the detail pane shows 1/1, the overview 0/1, because the two screens use different reads and only one of them lists the column.
+
+Make the fake honour the allowlist:
+
+```ts
+const onlySelected = (url: string, rows: Row[]): Row[] => {
+  const cols = ((/\$select=([^&]+)/.exec(decodeURIComponent(url)) || ['', ''])[1])
+    .split(',').map(c => c.split('/')[0]);           // Author/Title -> Author
+  return rows.map(r => {
+    const o: Row = {};
+    cols.forEach(c => { if (c in r) o[c] = r[c]; });
+    return o;
+  });
+};
+```
+
+Then run the consuming function through **every** read that feeds it, not just one. This also catches the reverse case: no new column, but a function that starts needing an existing one (`Id`, `Created`) that a counting query never asked for.
