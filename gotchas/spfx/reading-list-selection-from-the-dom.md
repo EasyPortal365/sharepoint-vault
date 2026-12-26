@@ -4,7 +4,7 @@ short-title: Reading the modern list selection from the DOM
 summary: Only a `ListViewCommandSet` gets `selectedRows`; from the DOM take names only (the name is a button, not a link), resolve paths with one folder-scoped call, and take the real count from `clearSelectionCommand` because the view is virtualized
 tags: [spfx, modern-list, dom, application-customizer, list-view-command-set]
 applies-to: SharePoint Online (modern list/library view, 2026)
-last-reviewed: 2026-09-24
+last-reviewed: 2026-12-26
 ---
 
 # Reading which rows the user selected, from an extension that isn't a command set
@@ -75,12 +75,26 @@ is worse than one that says nothing.
 SharePoint reports the true number itself:
 
 ```js
+const firstNumber = s => {
+  const m = /\d{1,3}(?:[\s.,]\d{3})+(?!\d)|\d+/.exec(s || '');
+  return m ? parseInt(m[0].replace(/\D/g, ''), 10) : 0;
+};
+const firstInside = node => {          // text nodes one by one, never joined
+  for (const c of node.childNodes) {
+    const n = c.nodeType === 3 ? firstNumber(c.nodeValue) : firstInside(c);
+    if (n) return n;
+  }
+  return 0;
+};
 const el = document.querySelector('[data-automationid="clearSelectionCommand"]');
-const total = parseInt(String(el.textContent).replace(/[^0-9]/g, ''), 10) || 0;
+const total = el ? firstNumber(el.getAttribute('aria-label')) || firstInside(el) : 0;
 ```
 
 Parse the **digits**, never the words — that label is localized ("7 selected",
-"Vybráno: 7", …).
+"Vybráno: 7", …). And never strip the non-digits from the **whole** `textContent`, which is
+what this article recommended until December 2026: the button now holds the label *and* a
+separate number (`Number of selected items: 2` + `2`), `textContent` joins them, and two
+selected files are reported as **22**. The `aria-label` carries the number once.
 
 ## Watching for changes
 
