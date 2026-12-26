@@ -1,7 +1,7 @@
 ---
 title: A long file name fails with 400 "maxUrlLength" although the file path is legal – the limit is on the request path, and alias parameters avoid it
 short-title: Request path over 400 characters needs alias parameters
-summary: "SharePoint Online rejects a REST call whose decoded path (web + /_api/… without the query string) is longer than 400 characters – uploads of long names fail with HTTP 400, and `MoveToUsingPath` with two paths in the URL fails already at about 70-character names; pass the paths as `@s`/`@d` in the query string"
+summary: "SharePoint Online rejects a REST call whose decoded path (web + /_api/… without the query string) is longer than 400 characters – uploads of long names fail with HTTP 400, and `MoveToUsingPath` with two paths in the URL fails already at names of about 90 characters; pass the paths as `@s`/`@d` in the query string"
 tags: [rest-api, files, url-length, upload, move, resourcepath]
 applies-to: SharePoint Online REST – uploads, moves and copies that address files by path
 last-reviewed: 2026-12-26
@@ -11,7 +11,7 @@ last-reviewed: 2026-12-26
 
 > **Bottom line.** A file path may be 400 characters long, but so may the **path of the REST request** that carries it – and the request also contains the web, the folder and the method names. `…/AddUsingPath(DecodedUrl='<long name>')` therefore fails long before the file path does, and `…(decodedurl='<source>')/MoveToUsingPath(DecodedUrl='<target>')` carries two full paths. Put the values into **alias parameters in the query string**; that part is not counted.
 >
-> **Ve zkratce.** Cesta k souboru smí mít 400 znaků, jenže stejný limit platí i pro **cestu REST požadavku**, který ji nese – a v něm je navíc web, složka a názvy metod. Nahrání dlouhého jména proto spadne dřív a přesun, který má v adrese dvě celé cesty, už u jmen kolem 70 znaků. Hodnoty dej do **parametrů v dotazu** (`@s`, `@d`), ten se nepočítá.
+> **Ve zkratce.** Cesta k souboru smí mít 400 znaků, jenže stejný limit platí i pro **cestu REST požadavku**, který ji nese – a v něm je navíc web, složka a názvy metod. Nahrání dlouhého jména proto spadne dřív a přesun, který má v adrese dvě celé cesty, už u jmen kolem 90 znaků. Hodnoty dej do **parametrů v dotazu** (`@s`, `@d`), ten se nepočítá.
 
 ## Symptom
 
@@ -35,7 +35,7 @@ SharePoint Online, December 2026. Web path 27 characters, folder path 46 charact
 
 Two conclusions: the limit applies to the **decoded** path (percent-encoding does not make it worse), and the query string is not part of it.
 
-Moving a file with a 150-character name to another folder: 400 with both paths in the URL, 200 with alias parameters.
+Moving a file with a 150-character name to another folder: 400 with both paths in the URL, 200 with alias parameters. Calculated for the same site, two paths fit only for names up to 89 characters; a longer web or folder path lowers that further.
 
 ## Fix
 
