@@ -4,7 +4,7 @@ short-title: List items with authors, dates and history
 summary: Copy and Move does not do lists, but REST does the job item by item — `AddValidateUpdateItemUsingPath` takes Author, Editor, Created and Modified at creation (one call, one version), version history can be replayed with `ValidateUpdateListItem(bNewDocumentUpdate:false)`, approval goes in the same call, attachments add a version, two field formats are dropped without any error, a user who may only add items cannot set the four fields – SharePoint silently keeps the real author and time – while a site owner without site collection admin rights can (measured on about 35,000 items)
 tags: [lists, migration, rest-api, metadata, authorship, versioning, content-approval]
 applies-to: SharePoint Online
-last-reviewed: 2026-12-16
+last-reviewed: 2026-12-26
 ---
 
 # Migrating list items with original authors, dates — and their version history
@@ -37,6 +37,16 @@ await fetch(`${web}/_api/web/GetList(@a)/AddValidateUpdateItemUsingPath?@a='${en
 ```
 
 Read back: `AuthorId`, `EditorId`, `Created`, `Modified` all as sent, `OData__UIVersionString` `1.0`, and the single version carries the foreign editor. The date must be in the web's locale and time zone — see [Created/Modified on a document library](created-modified-on-a-document-library.md) for how to build it with `utctolocaltime`.
+
+### One hour a year cannot be stored exactly
+
+When clocks go back in autumn, one local hour happens twice. The field takes local time only, so the second pass has no spelling of its own. Measured on 2026-12-26 on a web in Central European time: `2026-10-25T01:30Z` is 2:30 local, SharePoint stored `00:30Z` – the first pass, one hour early. ISO strings with `Z` or `+01:00` are rejected ("You must specify a valid date…"), so there is no way around it.
+
+It bites twice. The item is an hour off, and a rerunnable migration that compares `Created` with the source never matches: it rewrites the item on every run, or stops on it.
+
+- **Detect it** with `utctolocaltime`: if the time and the time one hour earlier return the same local value, you are in the second pass.
+- **Round such times up** to the end of the repeated hour (3:00 local, which is unambiguous). The error stays under an hour and a conversation keeps its order. Storing 2:30 would put a reply before its question.
+- Compare against the rounded value on the next run, and list those items in the migration report.
 
 ### Who can set them: not a user who may only add items
 
