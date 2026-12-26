@@ -3,8 +3,8 @@ title: "Manage Lists lets you read other people's items on a WriteSecurity 2 lis
 short-title: Editing others' items needs Override List Behaviors
 summary: On a list with item-level write security, the Edit role (Manage Lists) still gets 403 when it updates an item someone else created; only a role with Override List Behaviors (`CancelCheckout`, Low 0x100) gets through, so moving a group from Full Control to Edit silently takes that ability away
 tags: [permissions, lists, item-level-security, roles, least-privilege]
-applies-to: SharePoint Online — lists with `WriteSecurity = 2` (and probably `4`), measured with REST MERGE
-last-reviewed: 2026-11-11
+applies-to: SharePoint Online — lists with `WriteSecurity = 2` or `4`, measured with REST MERGE
+last-reviewed: 2026-12-26
 ---
 
 # Manage Lists lets you read other people's items on a WriteSecurity 2 list, but not edit them — that takes Override List Behaviors
