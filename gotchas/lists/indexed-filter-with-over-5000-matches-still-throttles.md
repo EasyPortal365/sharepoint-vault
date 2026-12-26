@@ -4,7 +4,7 @@ short-title: "Indexed filter with > 5,000 matches still throttles"
 summary: "Paging and a small `$top` don't help; read a growing list in `Id` windows of 5,000 — measured A/B on a 5,100-item list"
 tags: [lists, rest-api, performance, threshold, indexes]
 applies-to: SharePoint Online REST (`/items?$filter=…`), tested from the browser with `odata=nometadata`
-last-reviewed: 2026-12-03
+last-reviewed: 2026-12-26
 ---
 
 # An index is not enough: an equality filter on an indexed column with more than 5,000 matches still throws `SPQueryThrottledException`
@@ -38,6 +38,24 @@ The general threshold article ([The 5,000-item view threshold](list-view-thresho
 | no filter, `$orderby=Id asc` | 5000 + `odata.nextLink` | 200, 2 pages |
 
 Whole list read in two `Id` windows with the `or` condition: 5,051 rows, 829 ms.
+
+## The exception: a date range on an indexed column (December 2026)
+
+An `Id` window rescues *equality*. It does **not** rescue a *range* on an indexed column that matches more than
+5,000 items. Measured on a list of 12,495 items, `Created` and `Modified` indexed:
+
+| `$filter` inside a window of 5,000 ids | `$orderby` | Result |
+|---|---|---|
+| `… and Modified gt datetime'…'` (matches nearly everything) | – | **500** throttled |
+| the same in a window of 2,500 ids | – | **500** throttled |
+| window only | `Modified desc` (indexed) | 200 |
+| window only | `Title desc` (**not** indexed) | 200 |
+| no window | `Title desc` (**not** indexed) | **500** throttled |
+
+So for "the latest changes" in a list you don't own — where you cannot know what is indexed — don't filter by date.
+**Sort inside each window** and take the top *N* of every window: `$filter=Id gt a and Id le b&$orderby=Modified desc&$top=100`.
+Merging the windows and cutting to *N* gives exactly the rows a direct query would. For "the newest items" sort by
+`Id desc`; that never throttles and needs no window.
 
 ## Fix
 
