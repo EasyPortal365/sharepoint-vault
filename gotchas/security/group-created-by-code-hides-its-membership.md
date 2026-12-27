@@ -4,7 +4,7 @@ short-title: A group created by code hides its own membership
 summary: "`sitegroups` POST defaults to `OnlyAllowMembersViewMembership: true`, so only a member or the account that ran provisioning can read the members; Full Control does not help and identical permission masks prove it"
 tags: [security, permissions, groups, provisioning, rest-api]
 applies-to: SharePoint Online
-last-reviewed: 2026-11-16
+last-reviewed: 2026-12-27
 ---
 
 # A SharePoint group created by code hides its own membership
@@ -27,9 +27,9 @@ The trap is that **effective permissions do not decide this**. Measured on a liv
 
 It is also invisible to whoever deploys the app: they own all the groups they just created, so the screen looks perfect on their machine.
 
-## One hidden group breaks the read of all groups
+## A hidden group breaks the read of all groups
 
-`sitegroups?$expand=Users` reads the members of **every** group in one request, so a single group whose membership the caller may not see – even one your app has nothing to do with – fails the whole call with `403`. A role check built on it then fails for ordinary users of that site. List the groups without members (`sitegroups?$select=Id,Title`) and read `sitegroups/getbyid(<id>)/users` only for the groups your app actually needs.
+`sitegroups?$expand=Users` reads the members of every group on the site in one request. When the caller may not see the membership of a group in that set, the request answers `403` and returns nothing – not even the groups the caller could read. Measured on a freshly provisioned site: until the app's own groups were switched to visible membership, an ordinary user got that `403` and the role check could not verify membership. Read only the groups your app needs, one request each (`sitegroups/getbyname('<name>')/users`).
 
 ## Verify it (read-only)
 
