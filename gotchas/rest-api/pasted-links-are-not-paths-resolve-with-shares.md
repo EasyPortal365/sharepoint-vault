@@ -43,10 +43,11 @@ const r = await fetch(`${origin}/_api/v2.0/shares/${shareToken(pastedUrl)}/drive
 
 - `webDavUrl` is the plain file URL; `sharepointIds` carries `siteUrl`, `listId` and `listItemId`.
 - `file` is missing when the link points to a folder.
+- `d=` in a copied link is `w` plus the file's UniqueId without dashes, and it **wins over the path**: a link with one file's path and another file's `d` returned the other file. A made-up `d` answered 400 `invalidRequest`. When a link with parameters fails, try once more with the path alone.
 - A file that is not there answered **403** `accessDenied` ("The system cannot find the file specified"), not 404. Tell the user both possibilities; "the document does not exist" may be false.
 - The call bypasses search, so any scope or exclusion rule your app normally puts into the query has to be checked in code on the resolved URL.
 
-Measured on 27 December 2026 with a PDF in a site library, signed in as an administrator: the plain URL, the `/:b:/r/` form and the library-view form all resolved to the same item. Tokenised links (`/:b:/s/<site>/<token>`) were not part of that measurement.
+Measured on 27 December 2026 with a PDF in a site library, signed in as an administrator: the plain URL (with and without `?web=1`), the `/:b:/r/` form, the library-view form and a `Doc.aspx?sourcedoc=` URL all resolved to the same item; a folder URL returned an item without `file`. Tokenised links (`/:b:/s/<site>/<token>`) were not part of that measurement.
 
 ## See also
 
