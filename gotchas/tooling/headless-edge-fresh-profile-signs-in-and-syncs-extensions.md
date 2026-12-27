@@ -1,17 +1,17 @@
 ---
 title: "Headless Edge with a fresh profile is not clean: it signs in with the Windows account and syncs extensions into your test"
 short-title: "A fresh Edge test profile signs itself in"
-summary: "Edge started with --headless=new and a brand-new --user-data-dir signs in with the Windows work account and can turn on sync, extensions included. An extension's welcome page can then replace the tab under test. Of 42 leftover test profiles, 23 were signed in and 18 synced everything. Add --disable-sync and --disable-extensions to every direct launch; Playwright and Puppeteer already pass both. The profile stays signed in, so it is still not an anonymous visitor."
+summary: "Edge started with --headless=new and a brand-new --user-data-dir can sign in with the Windows work account on its own and turn on sync, extensions included. An extension's welcome page can then replace the tab under test. Of 42 leftover test profiles, 23 were signed in and 18 synced everything. Add --disable-sync and --disable-extensions to every direct launch; Playwright and Puppeteer already pass both. The profile stays signed in, so it is still not an anonymous visitor."
 tags: [edge, chrome, headless, testing, automation, playwright, extensions]
-applies-to: Scripts that start msedge.exe or chrome.exe directly (screenshots, PDF export, DevTools-driven tests) on a Windows machine with a work or school account
+applies-to: Scripts that start msedge.exe directly (screenshots, PDF export, DevTools-driven tests) on a Microsoft Entra joined Windows machine; Chrome was not measured
 last-reviewed: 2026-12-27
 ---
 
 # Headless Edge with a fresh profile signs in and syncs extensions
 
-> **Bottom line.** A new `--user-data-dir` does not give you a clean Edge. On a Windows machine with a work account, Edge signs in to the new profile on its own and can switch sync on, including extensions. Pass `--disable-extensions --disable-sync` on every direct launch. Playwright and Puppeteer already do; a plain `spawn("msedge.exe", …)` does not.
+> **Bottom line.** A new `--user-data-dir` does not give you a clean Edge. On a Windows machine with a work account, Edge can sign in to the new profile on its own and switch sync on, including extensions. Pass `--disable-extensions --disable-sync` on every direct launch. Playwright and Puppeteer already do; a plain `spawn("msedge.exe", …)` does not.
 >
-> **Ve zkratce.** Nový `--user-data-dir` neznamená čistý Edge. Na počítači s pracovním účtem se Edge v novém profilu sám přihlásí a může zapnout synchronizaci včetně rozšíření. Ke každému přímému spuštění přidej `--disable-extensions --disable-sync`. Playwright a Puppeteer je dávají samy, prosté spuštění `msedge.exe` ne.
+> **Ve zkratce.** Nový `--user-data-dir` neznamená čistý Edge. Na počítači s pracovním účtem se Edge může v novém profilu sám přihlásit a zapnout synchronizaci včetně rozšíření. Ke každému přímému spuštění přidej `--disable-extensions --disable-sync`. Playwright a Puppeteer je dávají samy, prosté spuštění `msedge.exe` ne.
 
 ## Symptom
 
@@ -19,14 +19,14 @@ A test drives headless Edge over the DevTools protocol with a new temporary prof
 
 ## What we measured
 
-We read the `Preferences` file of 42 temporary Edge profiles left over from earlier scripts (Edge 159, Windows 11):
+We read the `Preferences` file of 42 temporary Edge profiles left over from earlier scripts (Edge 155 to 159, Windows 11, Entra joined):
 
 | Check | Profiles |
 |---|---|
-| Signed in with an account | 23 |
+| Signed in with the work account | 23 |
 | Sync set up, "sync everything" on | 18 |
 
-No policy or registry key on the machine forced an Edge extension. A new profile started with both switches had no sync and no extensions after 75 seconds. It was still signed in.
+No policy or registry key on the machine forced an Edge extension. One new profile started with both switches (Edge 159) had no sync and no extensions after 75 seconds. It was still signed in.
 
 We did not catch the exact extension install in a surviving profile, so the last step (sync delivered it) is an inference from the settings above.
 
