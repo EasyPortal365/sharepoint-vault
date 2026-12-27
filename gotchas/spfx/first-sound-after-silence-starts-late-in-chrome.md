@@ -1,7 +1,7 @@
 ---
 title: The first sound after about ten seconds of silence starts 1–2 seconds late in Chrome, even when the audio is already downloaded
 short-title: First sound after silence starts late
-summary: A spoken reply in a web part felt slow although the MP3 was ready. Chrome closes the audio output after a period of silence and reopening it took 1.4–2.2 seconds in our measurement; `playing` fires before anything is audible. Play a short silent clip while the user is still talking, stream the reply with MediaSource, and measure the start by the first change of `currentTime`.
+summary: A spoken reply in a web part felt slow although the MP3 was ready. After 12 seconds of silence the next clip started 1.4–2.2 seconds late in our measurement, most likely because the browser has to reopen the audio output; `playing` fires before playback moves. Play a short silent clip while the user is still talking, stream the reply with MediaSource, and measure the start by the first change of `currentTime`.
 tags: [spfx, audio, text-to-speech, speech, performance]
 applies-to: Web parts that play short audio (text-to-speech replies, alerts); measured in headless Chrome on Windows with muted output, other browsers and audio devices not measured
 last-reviewed: 2026-12-27
@@ -9,9 +9,9 @@ last-reviewed: 2026-12-27
 
 # The first sound after silence starts late in Chrome
 
-> **Bottom line.** Chrome closes the audio output when a page has been silent for a while. The next `audio.play()` has to open it again, and until then `currentTime` stays at 0. We measured 1.4–2.2 seconds after 12 seconds of silence and under 0.2 seconds after 3 seconds. If you know a sound is coming, play a quarter of a second of silence first, for example when the user starts talking. Do not trust the `playing` event as the moment the user hears something.
+> **Bottom line.** When a page has been silent for a while, the next `audio.play()` can start late: `currentTime` stays at 0 although the element is playing. We measured 1.4–2.2 seconds after 12 seconds of silence and under 0.2 seconds after 3 seconds. Our reading, not confirmed against Chromium source, is that the browser releases the audio output when idle and has to reopen it. If you know a sound is coming, play a quarter of a second of silence first, for example when the user starts talking. Do not trust the `playing` event as the moment the user hears something.
 >
-> **Ve zkratce.** Chrome po několika sekundách ticha zavře výstup zvuku. První `play()` ho znovu otevírá a `currentTime` zatím stojí na nule, naměřeno 1,4–2,2 s. Když víš, že zvuk přijde, přehraj předem čtvrt vteřiny ticha, třeba když uživatel začne mluvit. Událost `playing` neznamená, že už je něco slyšet.
+> **Ve zkratce.** Po delším tichu může první `play()` začít pozdě: `currentTime` stojí na nule, naměřeno 1,4–2,2 s po 12 s ticha. Prohlížeč nejspíš uvolní výstup zvuku a musí ho znovu otevřít (náš výklad, ne ověřený ve zdrojovém kódu). Když víš, že zvuk přijde, přehraj předem čtvrt vteřiny ticha, třeba když uživatel začne mluvit. Událost `playing` neznamená, že už je něco slyšet.
 
 ## Symptom
 
@@ -31,7 +31,7 @@ During the slow starts `currentTime` stayed at 0 for 1.4–2.2 s, although the e
 
 ## Fix
 
-Wake the output while the user is still talking or while you wait for the server:
+In our voice feature the clip that woke the output started after 1.3 s, and the next ones within about 0.1–0.2 s. Wake the output while the user is still talking or while you wait for the server:
 
 ```ts
 // 0.25 s of silence as an 8-bit, 8 kHz WAV
