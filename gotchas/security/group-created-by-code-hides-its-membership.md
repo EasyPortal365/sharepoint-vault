@@ -27,6 +27,10 @@ The trap is that **effective permissions do not decide this**. Measured on a liv
 
 It is also invisible to whoever deploys the app: they own all the groups they just created, so the screen looks perfect on their machine.
 
+## One hidden group breaks the read of all groups
+
+`sitegroups?$expand=Users` reads the members of **every** group in one request, so a single group whose membership the caller may not see – even one your app has nothing to do with – fails the whole call with `403`. A role check built on it then fails for ordinary users of that site. List the groups without members (`sitegroups?$select=Id,Title`) and read `sitegroups/getbyid(<id>)/users` only for the groups your app actually needs.
+
 ## Verify it (read-only)
 
 ```javascript
