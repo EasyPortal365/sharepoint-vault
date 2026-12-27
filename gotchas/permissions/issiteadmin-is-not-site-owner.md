@@ -1,10 +1,10 @@
 ---
 title: "IsSiteAdmin is not \"site owner\": gating on it locks out the people who actually configure the site"
 short-title: IsSiteAdmin is not "site owner"
-summary: "`siteusers` IsSiteAdmin is true only for site collection admins; a site owner with Full Control through the Owners group reads false, a tenant admin whose admin rights come from a role claim (Global/SharePoint Administrator) reads false too, and on a group-connected team site the owners are a single Microsoft 365 group claim you cannot expand over REST – treat 'admin' as SCA or direct Owners member, and a nested principal or a role claim as 'unknown', never as 'not an admin'"
+summary: "`siteusers` IsSiteAdmin is true only for site collection admins; a site owner with Full Control through the Owners group reads false, a tenant admin whose admin rights come from a role claim (Global/SharePoint Administrator) reads false too, and on a group-connected team site the owners are a single Microsoft 365 group claim you cannot expand over REST – and a caller who is not a site collection admin gets false for everybody – treat 'admin' as SCA or direct Owners member, and a nested principal or a role claim as 'unknown', never as 'not an admin'"
 tags: [permissions, rest-api, site-groups, security]
 applies-to: SharePoint Online
-last-reviewed: 2026-11-17
+last-reviewed: 2026-12-27
 ---
 
 # IsSiteAdmin is not "site owner": gating on it locks out the people who actually configure the site
@@ -52,6 +52,23 @@ GET <catalog>/_api/web/siteusers/getbyid(10)?$select=IsSiteAdmin
 ```
 
 `currentuser` reports the effective state; `siteusers` reports only the flag stored on that user. A reader cannot tell over SharePoint REST that the editor holds the role. So "was this item last edited by a site collection admin?" is **never** true there, even when a tenant admin wrote it. Writing a tenant property instead does not help from the browser either: `SetStorageEntity` returns 403 even to an admin, because the app catalog has custom scripts disabled.
+
+### The answer also depends on who asks
+
+Only a site collection admin can see who the other site collection admins are. Everybody else, including a user with Full Control on the web, gets HTTP 200 with `false` for every user (measured with two accounts on the same site):
+
+```
+GET /_api/web/siteusers/getbyid(6)?$select=Id,IsSiteAdmin       // caller: site collection admin
+→ { "Id": 6, "IsSiteAdmin": true }
+
+GET /_api/web/siteusers/getbyid(6)?$select=Id,IsSiteAdmin       // caller: Full Control, not a site collection admin
+→ { "Id": 6, "IsSiteAdmin": false }
+
+GET /_api/web/siteusers?$filter=IsSiteAdmin eq true             // same caller
+→ { "value": [] }
+```
+
+An empty list of site collection admins therefore means "you may not know", not "there are none". Check `currentuser?$select=IsSiteAdmin` first: when it is `false`, treat the flag of every other user as **unknown**.
 
 ## Fix
 
