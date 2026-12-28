@@ -4,7 +4,7 @@ short-title: The 5,000-item view threshold
 summary: It's scanned rows, not returned rows; index early, page always
 tags: [lists, performance, rest-api]
 applies-to: SharePoint Online, SharePoint Server
-last-reviewed: 2026-11-21
+last-reviewed: 2026-12-28
 ---
 
 # The 5,000-item list view threshold — and why indexes must come early
@@ -34,6 +34,7 @@ The threshold is not about how many items you *retrieve* — it's about how many
 
 ## Notes
 
+- Measured on SharePoint Online (2026-12-28, one tenant): on a list with 7,100 items, `MERGE { Indexed: true }` over REST was accepted for all six columns tried (text, number, `Title`, `Modified`). Each call took 0.5–3.8 s, `Indexed` read back as `true` right away, and equality filters on two of the new indexes returned 200. Larger lists were not tested, so if an app adds many indexes, run that step in the background, treat a refusal as non-fatal and retry later instead of on every page load.
 - The item count includes folders, and files in *all* nested folders.
 - The REST failure mode is an `SPQueryThrottledException` surfacing as **HTTP 500** — with a defensive data layer that swallows errors, the app just looks permanently empty. (See [silent fallbacks](../rest-api/silent-fallbacks-poison-destructive-writes.md) for why that combination is dangerous.)
 - Indexes can be ensured programmatically after provisioning: `GET` the field's `Indexed` flag via `fields/getbyinternalnameortitle('…')?$select=Indexed`, and `MERGE { Indexed: true }` when false — idempotent, safe to re-run. Budget matters: **max 20 indexes per list**, so index only the fields you actually filter on.
