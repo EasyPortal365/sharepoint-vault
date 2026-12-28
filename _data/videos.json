@@ -12,6 +12,16 @@
       "seconds": 57,
       "poster": "assets/videos/01-versions.jpg",
       "article": "gotchas/lists/a-version-is-a-full-copy-not-a-delta.md"
+    },
+    {
+      "n": 2,
+      "publishAt": "2026-12-28T15:00:00+01:00",
+      "youtube": "QlsbuDT1se4",
+      "title": "Your Share button may be handing out edit rights.",
+      "summary": "The Share dialog preselects the permission an admin set as the default, and unless somebody changed it, that is Edit. Where to switch it to View, for the tenant and for single sites.",
+      "seconds": 51,
+      "poster": "assets/videos/02-share.jpg",
+      "article": "scripts/permissions/Set-SiteDefaultLinkPermission.ps1"
     }
   ]
 }
