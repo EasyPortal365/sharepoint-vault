@@ -44,7 +44,7 @@ GET {web}/_api/web/lists(guid'…')/roleassignments
 
 Store per assignment: `PrincipalId`, a display name and login (for the human reading the audit), and the **names** of the bound role definitions (plus `RoleTypeKind` to filter). Write it into the same audit record as the change — if the snapshot write fails, say so instead of claiming the change is revertible.
 
-Before a manual clean-up, a readable record of a whole site is often enough: [Get-UniquePermissionsReport.ps1](../../scripts/permissions/Get-UniquePermissionsReport.ps1) is read-only and writes every object with unique permissions to a CSV file, with each group or user and its permission levels (add `-IncludeItems` for folders and files). It stores names, not principal ids, so it documents what was there; an automated undo needs the snapshot above.
+Before a manual clean-up, a readable record is often enough: [Get-UniquePermissionsReport.ps1](../../scripts/permissions/Get-UniquePermissionsReport.ps1) is read-only and writes to a CSV file the site and each visible list or library that has unique permissions, with each group or user and its permission levels. Add `-IncludeItems` for folders and files (the first 5,000 items per list; a longer list is marked as a partial scan). It does not walk subsites or hidden lists, and objects it cannot read are reported on screen, not in the file. It stores names, not principal ids, so it documents what was there; an automated undo needs the snapshot above.
 
 **To undo:**
 
