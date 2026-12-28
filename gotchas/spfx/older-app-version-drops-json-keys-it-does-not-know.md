@@ -21,7 +21,7 @@ It happens when two versions of the app write to the same list: a browser tab le
 
 ## Cause
 
-`MERGE` works per column. A JSON value is one column, so the whole text is replaced. Defensive parsing makes it worse, because it usually rebuilds each object from a fixed set of keys:
+[`MERGE` leaves every property you do not send unchanged](https://learn.microsoft.com/sharepoint/dev/sp-add-ins/get-to-know-the-sharepoint-rest-service), but it works per column. A JSON value is one column, so the whole text is replaced. Defensive parsing makes it worse, because it usually rebuilds each object from a fixed set of keys:
 
 ```ts
 // Loses everything this version has never heard of
