@@ -316,7 +316,7 @@ body.is-course .markdown-section > :is(p, blockquote, ul, ol) { max-width:900px;
 /* wide window: the four panels in one row, README in two columns */
 @container (min-width:1360px) {
   .home-grid { grid-template-columns:1.15fr 1fr 1fr 1.15fr; }
-  .paths { order:1; }
+  .vd-home, .paths { order:1; }
   .home-readme { columns:2; column-gap:56px; }
   .home-readme section { break-inside:avoid; }
   .home-readme section:first-child h2 { margin-top:0; }
@@ -473,4 +473,14 @@ body.is-course .ln-gut .ln { line-height:30px; }
 .vd-f { width:min(calc((100vh - 110px) * 9 / 16), calc(100vw - 48px), 460px); aspect-ratio:9/16; margin-bottom:10px; background:#000; border-radius:8px; overflow:hidden; }
 .vd-f iframe { display:block; width:100%; height:100%; border:0; }
 @media (max-width:480px) { .markdown-section .vd-list li { grid-template-columns:110px minmax(0,1fr); gap:14px; padding:12px; } }
-@media print { .vd-card { display:none; } }
+/* home page: newest episodes in one full-width panel */
+.vd-home { grid-column:1 / -1; }
+.markdown-section .vd-home a:not(.vd-p) { border:none; font-weight:400; }
+.markdown-section .vd-home .ph a { color:var(--soft); }
+.markdown-section .vd-home .ph a:hover { color:var(--accent); }
+.vd-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap:16px 20px; padding:16px 14px 4px; }
+.vd-h { display:grid; grid-template-columns:112px minmax(0,1fr); gap:16px; align-items:center; min-width:0; }
+.vd-h .vd-t { display:block; margin:6px 0 8px; font-size:15.5px; }
+.vd-h a:not(.vd-p) { font:500 12.5px/1.4 var(--mono); }
+.markdown-section .vd-home .vd-n { margin:8px 14px 14px; }
+@media print { .vd-card, .vd-home { display:none; } }

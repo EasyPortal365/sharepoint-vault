@@ -1024,6 +1024,7 @@ for (const L of ['en', 'cs']) {
   <div class="panel"><div class="ph"><span class="prompt">❯</span><b>Find-Error</b><span class="r">${extras.nMsgs} ${T.codes}${extras.nStatus}${T.codes2}</span></div>
     <div class="pb"><input class="fe-in" id="fe" type="search" autocomplete="off" placeholder="412, list view threshold, access denied…" aria-label="Type an error message or a status code"><div class="fe-res" id="fe-res"><span class="none">${T.type}</span></div></div></div>
   ${mt.panel(L)}
+  ${vd.home(L, 3)}
 ${col ? `<div class="paths">${col.paths.map((x, i) => { const tr = T.paths && T.paths[x.slug]; return `<a class="path" href="/start/${x.slug}"><span class="n">${T.path} 0${i + 1} · ${x.items.length} ${T.reads}</span><span class="t">${esc(tr ? tr[0] : x.title)}</span><span class="s">${esc(tr ? tr[1] : x.intro.split(/(?<=\.)\s/)[0])}</span></a>`; }).join('')}</div>` : ''}
   ${gp ? `<div class="panel"><div class="ph"><span class="prompt">❯</span><b>Get-Gotcha -OfTheWeek</b><span class="r">${esc(gp.rel.split('/')[1])}</span></div><div class="pb gw"><a class="gt" href="${gp.url}">${esc(gotw[L].title)}</a><p>${esc(gotw[L].text)}</p>${mt.of(gp).map((m) => `<a class="sv-tag" href="${m.url}" data-until="${m.endIso}">◷ ${T.live}${day(m.date)}</a>`).join('')}</div></div>` : ''}
   <div class="panel"><div class="ph"><span class="prompt">❯</span><b>git log --oneline</b><span class="r"><a href="${GH}/commits/main" target="_blank" rel="noopener" style="color:var(--soft);border:none;font-weight:400">history ↗</a></span></div>
@@ -1089,7 +1090,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 });
 </script>`;
-  const side = `${vd.side(3)}<div class="grp"><div class="ide-h"><span>${T.popular}</span></div><div id="sv-popular"><span class="it" style="color:var(--dim)">…</span></div></div>
+  const side = `<div class="grp"><div class="ide-h"><span>${T.popular}</span></div><div id="sv-popular"><span class="it" style="color:var(--dim)">…</span></div></div>
 <div class="grp"><div class="ide-h"><span>${T.fresh}</span><span style="color:var(--accent)">+${fresh.length}</span></div>${fresh.slice(0, 5).map((p) => `<a class="it" href="${p.url}">${esc(shortTitle(p))}<small>${esc(posix.dirname(p.rel))} · ${T.added}${esc(day(gitAdded[p.rel]))}</small></a>`).join('') || `<span class="it" style="color:var(--dim)">${T.quiet}</span>`}${fresh.length > 5 ? `<a class="it" href="/whats-new" style="color:var(--accent)">${T.allNew}</a>` : ''}</div>
 <div class="grp"><div class="ide-h"><span>${T.side[0]}</span></div><a class="it" href="/start/">${T.side[1]}<small>admin · spfx · graph</small></a><a class="it" href="/errors">${T.side[2]}<small>${extras.nMsgs} ${T.codes}${extras.nStatus}${T.codes2}</small></a><a class="it" href="/tags/">${T.side[3]}<small>${tagPages.length} ${T.side[4]}</small></a></div>`;
   const dst = join(OUT, outFile(T.url));

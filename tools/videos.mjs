@@ -64,8 +64,16 @@ export async function loadVideos({ ROOT, SITE, byRel, trackedSet, esc, publisher
     stat: `videos: ${live.length} of ${cfg.episodes.length} live`,
     /** Card in the article or script the video belongs to. */
     card: (p) => of(p).map((e) => `<div class="panel vd-card" data-pagefind-ignore><div class="ph"><span class="prompt">❯</span><b>Play-Video</b><span class="r"><a href="/videos/">${esc(cfg.series)} #${e.n}</a></span></div><div class="vd-in">${poster(e)}<div><b class="vd-t">${esc(e.title)}</b><p>The short version, in ${e.seconds} seconds.</p><p class="vd-n">${note}</p></div></div></div>`).join('\n'),
-    /** Newest episodes in the side panel of the home page. */
-    side: (n) => (live.length ? `<div class="grp"><div class="ide-h"><span>${esc(cfg.series)}</span><a href="/videos/" style="color:var(--violet);text-decoration:none">all ${live.length} →</a></div>${live.slice(0, n).map((e) => `<a class="it" href="/videos/#v${e.n}">${esc(e.title)}<small>▷ ${len(e)} · #${e.n}</small></a>`).join('')}</div>` : ''),
+    /** Newest episodes with posters, one full-width panel on the home page. */
+    home: (L, n) => {
+      if (!live.length) return '';
+      const t = L === 'cs' ? { all: 'všechna videa →', lead: 'Jeden tip pro SharePoint do minuty, anglicky.', note: 'Přehrávač se načte z YouTube až po kliknutí.' } : { all: 'all videos →', lead: 'One SharePoint tip in under a minute.', note };
+      return `<div class="panel vd-home"><div class="ph"><span class="prompt">❯</span><b>Get-Video -Latest</b><span class="r"><a href="/videos/">${esc(cfg.series)} · ${t.all}</a></span></div><div class="vd-row">${live.slice(0, n).map((e) => {
+        const p = byRel.get(e.article);
+        const more = L === 'cs' ? (p.kind === 'script' ? 'skript' : 'článek') : (p.kind === 'script' ? 'get the script' : 'read the article');
+        return `<div class="vd-h">${poster(e)}<div><span class="vd-k">#${e.n}</span><b class="vd-t">${esc(e.title)}</b><a href="${p.url}">${more} →</a></div></div>`;
+      }).join('')}</div><p class="vd-n">${t.lead} ${t.note}</p></div>`;
+    },
     ld: (e) => ({
       '@context': 'https://schema.org', '@type': 'VideoObject', name: e.title, description: e.summary, inLanguage: 'en',
       thumbnailUrl: `${SITE}/${e.poster}`, uploadDate: e.publishAt, duration: `PT${e.seconds}S`,
