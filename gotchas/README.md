@@ -112,6 +112,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [`ListItemAllFields` rejects `$expand=Editor`](rest-api/listitemallfields-rejects-expand-editor.md) | `GetFileByServerRelativePath(...)/ListItemAllFields?$expand=Editor` fails with HTTP 400 for every file, although the same expand works on list items; use `?$select=TimeLastModified,ModifiedBy/Id,ModifiedBy/Title&$expand=ModifiedBy` on the file |
 | [Resolve pasted links with shares](rest-api/pasted-links-are-not-paths-resolve-with-shares.md) | “Copy link” (`/:b:/r/…?d=…`) and library-view (`AllItems.aspx?id=…`) URLs are not the file's path, so a Path filter built from them finds nothing. One GET to `/_api/v2.0/shares/{token}/driveItem` resolves them under the user's rights; a missing file answers 403, not 404. |
 | [GetItemByUniqueId on an unknown GUID returns 400](rest-api/getitembyuniqueid-unknown-guid-returns-400.md) | `GetList(…)/GetItemByUniqueId('<guid>')` answers a GUID that no item has with HTTP 400 and `-2147024809, System.ArgumentException` ("Value does not fall within the expected range."), so code that treats only 404 as "gone" reports a generic failure |
+| [checkintype=1 publishes the draft](rest-api/checkin-type-1-publishes-the-draft.md) | `CheckIn(checkintype=1)` creates a major version that every reader can see; ask the file for `ListItemAllFields/ParentList?$select=EnableMinorVersions` before you decide, and treat an unknown answer as a blocker |
 
 ### lists/
 

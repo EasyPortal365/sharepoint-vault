@@ -2,7 +2,7 @@
 
 Every single thing in the vault, on one page. Section names link to folder READMEs; leaves link straight to the content.
 
-*Last updated: 2026-12-28*
+*Last updated: 2026-12-30*
 
 - 🧰 **[scripts/](scripts/)** — PowerShell scripts with comment-based help, read-only unless stated
   - [Terminal animations](scripts/media/) — the writing scripts as an animated PowerShell console; plain SVG, no JavaScript, respects `prefers-reduced-motion`
@@ -141,6 +141,7 @@ Every single thing in the vault, on one page. Section names link to folder READM
     - [`ListItemAllFields` rejects `$expand=Editor`](gotchas/rest-api/listitemallfields-rejects-expand-editor.md) — `GetFileByServerRelativePath(...)/ListItemAllFields?$expand=Editor` fails with HTTP 400 for every file, although the same expand works on list items; use `?$select=TimeLastModified,ModifiedBy/Id,ModifiedBy/Title&$expand=ModifiedBy` on the file
     - [Resolve pasted links with shares](gotchas/rest-api/pasted-links-are-not-paths-resolve-with-shares.md) — “Copy link” (`/:b:/r/…?d=…`) and library-view (`AllItems.aspx?id=…`) URLs are not the file's path, so a Path filter built from them finds nothing. One GET to `/_api/v2.0/shares/{token}/driveItem` resolves them under the user's rights; a missing file answers 403, not 404.
     - [GetItemByUniqueId on an unknown GUID returns 400](gotchas/rest-api/getitembyuniqueid-unknown-guid-returns-400.md) — `GetList(…)/GetItemByUniqueId('<guid>')` answers a GUID that no item has with HTTP 400 and `-2147024809, System.ArgumentException` ("Value does not fall within the expected range."), so code that treats only 404 as "gone" reports a generic failure
+    - [checkintype=1 publishes the draft](gotchas/rest-api/checkin-type-1-publishes-the-draft.md) — `CheckIn(checkintype=1)` creates a major version that every reader can see; ask the file for `ListItemAllFields/ParentList?$select=EnableMinorVersions` before you decide, and treat an unknown answer as a blocker
   - **lists/**
     - [The 5,000-item view threshold](gotchas/lists/list-view-threshold-and-indexes.md) — It's scanned rows, not returned rows; index early, page always
     - [View formatting JSON can't contain `<` or `&`](gotchas/lists/view-formatter-rejects-angle-bracket-and-ampersand.md) — It's stored inside the view's schema XML; reverse the comparison and nest `if()`
