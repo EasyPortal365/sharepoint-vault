@@ -22,6 +22,16 @@
       "seconds": 51,
       "poster": "assets/videos/02-share.jpg",
       "article": "scripts/permissions/Set-SiteDefaultLinkPermission.ps1"
+    },
+    {
+      "n": 3,
+      "publishAt": "2026-12-30T15:00:00+01:00",
+      "youtube": "RsrcKcZlyoM",
+      "title": "Hiding a column is not security.",
+      "summary": "A column hidden from the form and the view can still be read by anyone who can read the list. Where sensitive data belongs instead.",
+      "seconds": 50,
+      "poster": "assets/videos/03-hidden-column.jpg",
+      "article": "gotchas/security/field-hiding-is-not-a-permission.md"
     }
   ]
 }
