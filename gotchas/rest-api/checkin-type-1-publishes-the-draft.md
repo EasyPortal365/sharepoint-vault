@@ -29,6 +29,8 @@ checkIn(file, comment, minorVersions ? chosenType : 1);
 
 `!!lib && …` folds three states into two. "Not loaded", "failed to load" and "keeps no drafts" all end up as `checkintype=1`. The same happens for a moment after the user switches libraries, while the previous library is still in state.
 
+Two library settings change the impact. With content approval on, a major version waits as *Pending* instead of being published. And `DraftVersionVisibility` decides who sees drafts: `0` lets every reader see them, `1` only people who can edit, `2` only approvers and the author. The leak matters for `1` and `2`.
+
 ## Fix
 
 Ask the file which library it lives in. No list title or list URL is needed:
