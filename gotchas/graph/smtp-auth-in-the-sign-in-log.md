@@ -1,7 +1,7 @@
 ---
 title: "Who still uses SMTP AUTH: read it from interactive sign-ins, and do not treat `Unknown` as a legacy client"
 short-title: "SMTP AUTH in the sign-in log"
-summary: "SMTP AUTH sign-ins showed up as interactive with authenticationProtocol ropc; clientAppUsed `Unknown` is ordinary modern traffic"
+summary: "SMTP AUTH sign-ins showed up as interactive with authenticationProtocol ropc; clientAppUsed `Unknown` is not proof of a legacy client"
 tags: [graph, entra-id, sign-ins, exchange-online, smtp-auth, legacy-authentication]
 applies-to: Microsoft Graph beta (auditLogs/signIns), Exchange Online, Microsoft Entra ID P1
 last-reviewed: 2026-12-30
@@ -47,11 +47,11 @@ It took 15 to 25 seconds for 30 days.
 
 ## Mistakes to avoid
 
-- **"Everything except Browser and Mobile Apps is legacy."** That rule turns `Unknown` into a finding.
+- **"Everything except Browser and Mobile Apps is legacy."** That rule turns `Unknown` into a finding, although the value says only that the client was not recognised.
 - **Reporting successful IMAP, POP or ActiveSync sign-ins as password sign-ins.** Exchange Online no longer accepts Basic authentication for them, so a successful one used Modern authentication ([Microsoft Learn](https://learn.microsoft.com/exchange/clients-and-mobile-in-exchange-online/deprecation-of-basic-authentication-exchange-online)).
-- **Turning SMTP AUTH off first and asking later.** Scanners, accounting software and server alerts stop sending without telling anyone.
+- **Turning SMTP AUTH off first and asking later.** A scanner, accounting software or server alerts that depend on it stop sending, and you may learn about it from a missing message.
 
-Without Entra ID P1 the sign-in log is not available. The [SMTP AUTH Clients report](https://learn.microsoft.com/exchange/monitoring/mail-flow-reports/mfr-smtp-auth-clients-report) in the Exchange admin center shows the senders, and it also separates Basic from Modern authentication.
+Reading the sign-in log through Microsoft Graph needs Entra ID P1. Without it the Entra admin center still shows the last [seven days](https://learn.microsoft.com/entra/identity/monitoring-health/reference-reports-data-retention). The [SMTP AUTH Clients report](https://learn.microsoft.com/exchange/monitoring/mail-flow-reports/mfr-smtp-auth-clients-report) in the Exchange admin center shows the senders, and it also separates Basic from Modern authentication.
 
 ## See also
 

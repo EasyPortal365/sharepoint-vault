@@ -54,7 +54,7 @@ GET https://graph.microsoft.com/beta/auditLogs/signIns
 | 7000222 | expired client secret |
 | 700027 | invalid certificate signature |
 
-A failing key does not say who is trying. Check whether the same app also signs in successfully and compare the addresses: it is usually a forgotten integration, but it can be a leaked key.
+A failing key does not say who is trying. Check whether the same app also signs in successfully and compare the addresses: it may be a forgotten integration, or somebody trying a leaked key.
 
 ## See also
 

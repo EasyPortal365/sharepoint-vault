@@ -386,7 +386,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Mailbox polling watermark loses failures and stalls](graph/mailbox-polling-watermark-loses-failed-and-stalls-on-busy-days.md) | `receivedDateTime ge` + `$top` + an overlap window: count only new work, follow nextLink, never move the mark past a failed message |
 | [`UserLoginFailed` is not a wrong password](graph/userloginfailed-is-not-a-wrong-password.md) | MFA interrupts are logged as failures too; ErrorNumber tells them apart, and ClientIP is often there despite the schema docs |
 | [App sign-ins: paging fails, one noisy app hides the rest](graph/service-principal-signins-no-paging-one-app-hides-the-rest.md) | @odata.nextLink returns 400 for servicePrincipal sign-ins; exclude the apps you already found with `appId ne` instead of paging |
-| [SMTP AUTH in the sign-in log](graph/smtp-auth-in-the-sign-in-log.md) | SMTP AUTH sign-ins showed up as interactive with authenticationProtocol ropc; clientAppUsed `Unknown` is ordinary modern traffic |
+| [SMTP AUTH in the sign-in log](graph/smtp-auth-in-the-sign-in-log.md) | SMTP AUTH sign-ins showed up as interactive with authenticationProtocol ropc; clientAppUsed `Unknown` is not proof of a legacy client |
 
 ### azure-functions/
 
