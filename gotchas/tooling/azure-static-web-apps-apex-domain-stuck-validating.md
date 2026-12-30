@@ -17,7 +17,7 @@ last-reviewed: 2026-12-30
 
 - `az staticwebapp hostname list` shows `www` as `Ready` and the apex as `Validating`, with `errorMessage: null`.
 - All authoritative name servers return the right token, and CAA allows `digicert.com`.
-- In the activity log, the `customDomains/write` operation for the apex stays at `Accepted` and never reaches `Succeeded`.
+- In the activity log, the `customDomains/write` operation for the apex shows `Accepted` with no `Succeeded` entry while the domain hangs.
 
 ## What we measured (December 2026, one domain)
 
