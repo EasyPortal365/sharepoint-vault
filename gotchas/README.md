@@ -384,6 +384,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Search events are UTC with Z and no webLink](graph/search-event-start-is-utc-with-z-no-weblink.md) | `/search/query` event `start.dateTime` ends in `Z`, all-day events are local midnight with `Z`, and there is no `webLink` – merging with `calendarView` by link or raw time doubles every meeting |
 | [Watching a mailbox with the latest N messages loses mail between checks](graph/latest-n-messages-is-not-new-since-last-check.md) | `$top=50&$orderby=receivedDateTime desc` silently loses mail between checks; read ascending from the last checkpoint, page with `nextLink`, and move the checkpoint only as far as you actually read |
 | [Mailbox polling watermark loses failures and stalls](graph/mailbox-polling-watermark-loses-failed-and-stalls-on-busy-days.md) | `receivedDateTime ge` + `$top` + an overlap window: count only new work, follow nextLink, never move the mark past a failed message |
+| [`UserLoginFailed` is not a wrong password](graph/userloginfailed-is-not-a-wrong-password.md) | MFA interrupts are logged as failures too; ErrorNumber tells them apart, and ClientIP is often there despite the schema docs |
 
 ### azure-functions/
 
