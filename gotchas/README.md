@@ -390,6 +390,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [SMTP AUTH in the sign-in log](graph/smtp-auth-in-the-sign-in-log.md) | SMTP AUTH sign-ins showed up as interactive with authenticationProtocol ropc; clientAppUsed `Unknown` is not proof of a legacy client |
 | [Frozen app sign-in activity report](graph/service-principal-sign-in-activity-can-be-frozen.md) | Without Entra ID P1, servicePrincipalSignInActivities returned 200 and 94 rows, the newest almost a year old, so every app looked unused |
 | [P2P Server credential alert is a renewal](graph/p2p-server-credential-added-by-azure-ests-service.md) | An audit alert on new app credentials fires when Entra ID renews the P2P Server certificate; match the actor and `urn:p2p_cert` before you silence it |
+| [Defender incidents: 403 not provisioned](graph/security-incidents-403-not-provisioned.md) | Without Defender the incidents API answers 403 like a missing role does; read the message and compare it with the tenant's service plans |
 
 ### azure-functions/
 
