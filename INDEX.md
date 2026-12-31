@@ -2,7 +2,7 @@
 
 Every single thing in the vault, on one page. Section names link to folder READMEs; leaves link straight to the content.
 
-*Last updated: 2026-12-30*
+*Last updated: 2026-12-31*
 
 - 🧰 **[scripts/](scripts/)** — PowerShell scripts with comment-based help, read-only unless stated
   - [Terminal animations](scripts/media/) — the writing scripts as an animated PowerShell console; plain SVG, no JavaScript, respects `prefers-reduced-motion`
@@ -219,6 +219,7 @@ Every single thing in the vault, on one page. Section names link to folder READM
     - [A site's role assignments don't show Everyone except external users inside a group](gotchas/permissions/everyone-except-external-hides-inside-site-groups.md) — On public Microsoft 365 group sites the claim sits in the Members group, so `roleassignments` lists only the group and an audit reports the site as closed – one `siteusers?$expand=Groups` request per site finds it
     - [Never-checked-in files need two permissions to take over](gotchas/permissions/never-checked-in-files-need-two-permissions-to-take-over.md) — The library page 'Manage files which have no checked in version' answers Access Denied to Edit and to Contribute plus Override List Behaviors; it opens only with Manage Lists and Override List Behaviors together, and until somebody takes the file over, REST shows other people an empty folder and a 404
     - [Change a role by adding first, then removing](gotchas/permissions/changing-a-role-add-first-then-remove-only-what-is-there.md) — SharePoint lets one principal hold several role definitions on the same object, so add the new role first and remove the old one second. A hardening pass that blindly removes every other built-in role and re-adds the target also writes on a healthy site: 172 writes per new browser in one measured app
+    - [Full Control does not let you edit group members](gotchas/permissions/full-control-does-not-let-you-edit-group-members.md) — Adding a user to a SharePoint group returns 403 for a caller with Full Control on the web unless they are the group's owner or a site collection admin; a group created by a script or an app is owned by whoever ran it first, so check `CanCurrentUserEditMembership` and set the owner to a group – with a CSOM ProcessQuery call that works from the browser
   - **spfx/**
     - [A zip-bomb guard on a private JSZip field fails open](gotchas/spfx/zip-bomb-guard-reading-a-private-jszip-field.md) — `entry._data.uncompressedSize` is an implementation detail, and `undefined → allow` turns the next library upgrade into a silent loss of protection; read the declared sizes from the ZIP central directory instead
     - [Hand-built .docx / .pptx: the parts Office demands](gotchas/spfx/hand-built-ooxml-missing-parts.md) — Header images are referenced from the header's own rels, Content_Types must know the image extension, namespaces are per part, and a .pptx without theme + master + layout is invalid; split parts from zipping so a strict XML parser can check them in tests
