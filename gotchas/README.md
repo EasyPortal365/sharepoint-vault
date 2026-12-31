@@ -388,6 +388,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [`UserLoginFailed` is not a wrong password](graph/userloginfailed-is-not-a-wrong-password.md) | MFA interrupts are logged as failures too; ErrorNumber tells them apart, and ClientIP is often there despite the schema docs |
 | [App sign-ins: paging fails, one noisy app hides the rest](graph/service-principal-signins-no-paging-one-app-hides-the-rest.md) | @odata.nextLink returns 400 for servicePrincipal sign-ins; exclude the apps you already found with `appId ne` instead of paging |
 | [SMTP AUTH in the sign-in log](graph/smtp-auth-in-the-sign-in-log.md) | SMTP AUTH sign-ins showed up as interactive with authenticationProtocol ropc; clientAppUsed `Unknown` is not proof of a legacy client |
+| [Frozen app sign-in activity report](graph/service-principal-sign-in-activity-can-be-frozen.md) | Without Entra ID P1, servicePrincipalSignInActivities returned 200 and 94 rows, the newest almost a year old, so every app looked unused |
 
 ### azure-functions/
 
