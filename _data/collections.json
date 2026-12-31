@@ -77,7 +77,7 @@
       "items": [
         {"path": "gotchas/permissions/break-without-copy-keeps-only-you.md", "why": "copyRoleAssignments=false leaves only the caller, so re-adding the three default groups silently drops every other grant."},
         {"path": "gotchas/security/field-hiding-is-not-a-permission.md", "why": "Hiding a field in the UI hides nothing from REST or export; shows what real confidentiality takes and the traps it brings."},
-        {"path": "gotchas/permissions/write-security-4-needs-managelists.md", "why": "Item level write blocks are bypassed by Manage Lists, and giving a group Contribute after a break grants nothing extra."},
+        {"path": "gotchas/permissions/write-security-4-needs-managelists.md", "why": "Item level write blocks are bypassed only by Override List Behaviors, so giving a group Contribute or even Edit after a break changes nothing."},
         {"path": "gotchas/permissions/contribute-on-the-web-can-edit-and-delete-site-pages.md", "why": "Contribute on the web, meant for list items, also lets people edit and delete every site page; break inheritance on Site Pages."},
         {"path": "gotchas/lists/item-level-permissions-defaults-on-provisioned-lists.md", "why": "ReadSecurity=2 looks perfect to an admin and empty to everyone else; test lists as an ordinary user before you ship."},
         {"path": "gotchas/permissions/reset-inheritance-is-a-one-way-door.md", "why": "Resetting inheritance discards unique assignments with no copy kept; undo works only if you saved them before the call."},

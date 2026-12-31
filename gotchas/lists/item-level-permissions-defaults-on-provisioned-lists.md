@@ -4,14 +4,14 @@ short-title: Item-level permission defaults on provisioned lists
 summary: ReadSecurity=2 looks perfect to an admin and empty to everyone else; WriteSecurity=2 breaks collaborative edits only
 tags: [lists, provisioning, permissions, rest-api, security]
 applies-to: SharePoint Online, SharePoint Server
-last-reviewed: 2026-08-22
+last-reviewed: 2026-12-31
 ---
 
 # A provisioned list with ReadSecurity=2 looks perfect to an admin and empty to everyone else
 
-> **Bottom line.** `ReadSecurity` / `WriteSecurity` are item-level permission settings that live on the list. Anyone holding **Manage Lists** bypasses the read setting. Editing other people's items additionally needs Override List Behaviors (measured 2026-11-11, see [Editing others' items needs Override List Behaviors](../permissions/editing-others-items-needs-override-list-behaviors.md)). Set them wrong in your provisioning code and the site owner who tests the app sees a full, working list while every ordinary member sees an empty one — `HTTP 200`, zero items, no error anywhere.
+> **Bottom line.** `ReadSecurity` / `WriteSecurity` are item-level permission settings that live on the list. What bypasses them is **Override List Behaviors** (`0x100`; Full Control and Design have it), for [reading](../permissions/a-count-over-a-readsecurity-2-list-is-the-readers-share.md) as well as for [editing](../permissions/editing-others-items-needs-override-list-behaviors.md). Manage Lists bypasses neither, but it lets its holder change both settings. Set them wrong in your provisioning code and the site owner who tests the app sees a full, working list while every ordinary member sees an empty one — `HTTP 200`, zero items, no error anywhere.
 >
-> **Ve zkratce.** `ReadSecurity`/`WriteSecurity` jsou item-level nastavení listu a kdo má Spravovat seznamy, ten je obchází. Špatná hodnota v provisioningu = správce vidí plný list, běžný člen prázdný, a nikde není chyba.
+> **Ve zkratce.** `ReadSecurity`/`WriteSecurity` jsou item-level nastavení listu. Obchází je právo Přepsat chování seznamu (`0x100`, má ho Úplné řízení a Návrh). Spravovat seznamy je neobchází, ale smí obě nastavení změnit. Špatná hodnota v provisioningu = správce vidí plný list, běžný člen prázdný, a nikde není chyba.
 
 ## The two settings
 
@@ -50,7 +50,7 @@ ReadSecurity: def.readSecurity ?? 2,
 WriteSecurity: def.writeSecurity ?? 2,
 ```
 
-then every list definition that forgets to state the value gets the restrictive one. The author never notices, because the author is a site collection admin: **Manage Lists bypasses item-level permissions entirely**.
+then every list definition that forgets to state the value gets the restrictive one. The author never notices, because the author is a site collection admin, and **an admin's full permissions bypass item-level settings entirely**.
 
 ## Fix
 
@@ -100,7 +100,7 @@ Which account am I in this window, and what does the list actually say. Two requ
 
 ## Making item-level actually hold (2026-08-22)
 
-Setting `ReadSecurity`/`WriteSecurity = 2` is only half the job: on a modern team site the **Members** group holds *Edit*, which includes `ManageLists`, so the setting protects nobody. Filtering by author in your queries is convenience, not a boundary — REST is right there.
+Setting `ReadSecurity`/`WriteSecurity = 2` is only half the job: on a modern team site the **Members** group holds *Edit*, which includes `ManageLists`. That alone doesn't show them other people's rows ([measured on communication sites](../permissions/a-count-over-a-readsecurity-2-list-is-the-readers-share.md)), but any of them can set `ReadSecurity` back to `1` over REST, so the setting doesn't stop anyone who means to get around it. Filtering by author in your queries is convenience, not a boundary — REST is right there.
 
 For a list of **personal items** (preferences, favourites, per-user state), break inheritance with `copyRoleAssignments=false` and grant deliberately:
 

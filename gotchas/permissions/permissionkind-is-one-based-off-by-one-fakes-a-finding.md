@@ -4,7 +4,7 @@ short-title: PermissionKind is 1-based
 summary: "The flag for kind *k* is `1 << (k - 1)`, so `1 << k` invents a security finding: Contribute appears to hold `ManageLists` (it holds `ViewFormPages`). Calibrate any decoder against a known level first, and note the tell — a decode that yields a role SharePoint does not have"
 tags: [permissions, rest-api, security, csom]
 applies-to: SharePoint Online
-last-reviewed: 2026-10-20
+last-reviewed: 2026-12-31
 ---
 
 # `1 << kind` is off by one, and it lands on `ManageLists`
@@ -15,7 +15,7 @@ last-reviewed: 2026-10-20
 
 ## Symptom
 
-You write a quick console check to confirm a hardened list really restricts ordinary members, and it tells you the opposite: the *Members* group — and even *Visitors* — appear to hold `ManageLists`, which would bypass item-level `ReadSecurity` entirely.
+You write a quick console check to confirm a hardened list really restricts ordinary members, and it tells you the opposite: the *Members* group — and even *Visitors* — appear to hold `ManageLists`, which would let them switch item-level `ReadSecurity` off.
 
 The give-away that something is wrong with the *measurement* rather than the tenant: the decoded set is subtly implausible. Built-in **Contribute** comes back with `ManageLists` but **without** `DeleteListItems` — a combination no built-in level has. When a decode produces a role that does not exist in SharePoint, suspect the decoder.
 
@@ -54,7 +54,7 @@ const has = (bp: { High: string; Low: string }, kind: number) => {
 - **Calibrate the decoder against a known level before trusting it.** Read the web's `roledefinitions` (`Name`, `RoleTypeKind`, `BasePermissions`) and decode *Read*, *Contribute*, *Edit* and *Full Control*. If Contribute does not come out as exactly `ViewListItems, AddListItems, EditListItems, DeleteListItems, OpenItems, ViewVersions, DeleteVersions, ManagePersonalViews, ViewFormPages`, your decoder is wrong — not the tenant.
 - **Compare `RoleTypeKind`, not the display name.** A level called "Contribute" can be a custom definition; `RoleTypeKind` 2 = Read, 3 = Contribute, 6 = Edit, 5 = Full Control. Name is a label, type is the fact.
 - **Mind `Number()` on the 64-bit mask.** `Low` and `High` arrive as strings. Bits above 31 belong to `High`, and JavaScript bitwise operators are 32-bit — never `Number(Low) & (1 << 40)`.
-- **The permission that actually matters for item-level protection is `ManageLists`.** `ReadSecurity: 2` / `WriteSecurity: 2` only bind users who lack it, so *Edit* (which has it) defeats them and *Contribute* (which does not) respects them. That single bit is usually the whole question — get its position right.
+- **Two permissions matter for item-level protection.** `CancelCheckout` (kind 9, `0x100`, *Override List Behaviors*) bypasses `ReadSecurity: 2` / `WriteSecurity: 2`; Design and Full Control have it. `ManageLists` (kind 12, `0x800`) [doesn't bypass them](a-count-over-a-readsecurity-2-list-is-the-readers-share.md), but its holder can change both settings, so *Edit* (which has it) can switch them off and *Contribute* (which has neither) can't. Get both positions right.
 
 - **Take the kind numbers from the enum, not from memory.** The list is not contiguous (11, 15, 16 and 33–36 are unused), so neighbours are easy to misplace. A real case: `ManageWeb` written as `39` — that is `ManageAlerts`; `ManageWeb` is `31`. Other common ones: `ViewVersions` 7, `ManagePersonalViews` 10, `ManageLists` 12, `ManagePermissions` 26, `EnumeratePermissions` 63. Put the constants next to a unit test that asserts them against the documented values — a wrong constant gates nothing visibly until the day someone uses it.
 

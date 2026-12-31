@@ -4,7 +4,7 @@ short-title: A status code measures the order of checks, not permissions
 summary: "A probe that writes with a deliberately stale `IF-MATCH` and reads permissions off 403 vs 412 measures which gate the request hit first: SharePoint evaluates the etag BEFORE authorisation, so 412 comes back even where the account has no `EditListItems`. Ask `EffectiveBasePermissions`, run under an ordinary account, and print the inputs beside the verdict"
 tags: [permissions, rest-api, testing, security]
 applies-to: SharePoint Online
-last-reviewed: 2026-09-06
+last-reviewed: 2026-12-31
 ---
 
 # A status code measures the order of checks, not permissions
@@ -52,15 +52,16 @@ const r = await fetch(listBase + '/EffectiveBasePermissions', {
 const { Low } = await r.json();          // string or number, 32 low bits
 const EDIT = 0x00000004;                 // EditListItems
 const DEL  = 0x00000008;                 // DeleteListItems
+const OLB  = 0x00000100;                 // CancelCheckout = Override List Behaviors
 const ML   = 0x00000800;                 // ManageLists
 const may = bit => (Number(Low) & bit) === bit;
 ```
 
-`ManageLists` is the bit that decides whether item-level settings mean anything at all: an account holding it can edit the list schema and reach records that `ReadSecurity`/`WriteSecurity` were supposed to hide.
+Two bits decide whether item-level settings mean anything at all. `CancelCheckout` bypasses `ReadSecurity`/`WriteSecurity` outright. `ManageLists` [doesn't](a-count-over-a-readsecurity-2-list-is-the-readers-share.md), but an account holding it can change both settings and then reach the records they were supposed to hide.
 
 Two further points, both learned the same afternoon:
 
-- **Run the probe under an ordinary account.** A site collection administrator holds `ManageLists` everywhere, so the probe comes back green even when nothing is hardened — a false green in exactly the place the probe exists to examine.
+- **Run the probe under an ordinary account.** A site collection administrator holds both bits everywhere, so the probe comes back green even when nothing is hardened — a false green in exactly the place the probe exists to examine.
 - **Print the inputs, not just the verdict.** The faulty inference was caught only because the same table showed `Edit = no` next to "would be allowed to write". A probe that prints a conclusion alone is a probe you cannot audit.
 
 ## Why the trick is tempting

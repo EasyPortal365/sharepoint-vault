@@ -65,5 +65,5 @@ Until the library is narrowed, describe the role by what was measured: "cannot c
 
 ## See also
 
-- [WriteSecurity 4 needs Manage Lists](write-security-4-needs-managelists.md) — the opposite direction: when Contribute is not enough
+- [WriteSecurity 4 ignores Contribute and Edit](write-security-4-needs-managelists.md) — the opposite direction: when Contribute is not enough
 - [Effective permissions ignore security groups](effective-permissions-ignore-security-groups.md) — measure as a member of the role, not by asking about another user

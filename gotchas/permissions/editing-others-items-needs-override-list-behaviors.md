@@ -1,17 +1,17 @@
 ---
-title: "Manage Lists lets you read other people's items on a WriteSecurity 2 list, but not edit them — that takes Override List Behaviors"
+title: "Manage Lists doesn't let you edit other people's items on a WriteSecurity 2 list — that takes Override List Behaviors"
 short-title: Editing others' items needs Override List Behaviors
 summary: On a list with item-level write security, the Edit role (Manage Lists) still gets 403 when it updates an item someone else created; only a role with Override List Behaviors (`CancelCheckout`, Low 0x100) gets through, so moving a group from Full Control to Edit silently takes that ability away
 tags: [permissions, lists, item-level-security, roles, least-privilege]
 applies-to: SharePoint Online — lists with `WriteSecurity = 2` or `4`, measured with REST MERGE
-last-reviewed: 2026-12-26
+last-reviewed: 2026-12-31
 ---
 
-# Manage Lists lets you read other people's items on a WriteSecurity 2 list, but not edit them — that takes Override List Behaviors
+# Manage Lists doesn't let you edit other people's items on a WriteSecurity 2 list — that takes Override List Behaviors
 
-> **Bottom line.** Manage Lists bypasses item-level **read** security, but not item-level **write** security. A user with the built-in **Edit** role (which carries Manage Lists) gets HTTP 403 when updating an item someone else created on a `WriteSecurity = 2` list. What lets them through is **Override List Behaviors** (`CancelCheckout`, Low bit `0x100`), which Full Control and Design carry and Edit does not. Before you narrow a group from Full Control to Edit, list `WriteSecurity` on every list it maintains — or give it a custom level "Edit + Override List Behaviors".
+> **Bottom line.** Manage Lists bypasses neither item-level **write** security nor item-level **read** security. A user with the built-in **Edit** role (which carries Manage Lists) gets HTTP 403 when updating an item someone else created on a `WriteSecurity = 2` list. What lets them through is **Override List Behaviors** (`CancelCheckout`, Low bit `0x100`), which Full Control and Design carry and Edit does not. Before you narrow a group from Full Control to Edit, list `WriteSecurity` on every list it maintains — or give it a custom level "Edit + Override List Behaviors".
 >
-> **Ve zkratce.** Spravovat seznamy obchází item-level **čtení**, ale ne item-level **zápis**. Uživatel s vestavěnou úrovní **Úpravy** (ta Spravovat seznamy má) dostane na seznamu s `WriteSecurity = 2` při úpravě cizí položky HTTP 403. Projde až s právem **Přepsat chování seznamu** (`CancelCheckout`, bit `0x100` v Low), které má Úplné řízení a Návrh, ale Úpravy ne. Než skupinu zúžíš z Úplného řízení na Úpravy, vypiš `WriteSecurity` všech seznamů, které spravuje – nebo jí dej vlastní úroveň „Úpravy + Přepsat chování seznamu“.
+> **Ve zkratce.** Spravovat seznamy neobchází item-level **zápis** ani item-level **čtení**. Uživatel s vestavěnou úrovní **Úpravy** (ta Spravovat seznamy má) dostane na seznamu s `WriteSecurity = 2` při úpravě cizí položky HTTP 403. Projde až s právem **Přepsat chování seznamu** (`CancelCheckout`, bit `0x100` v Low), které má Úplné řízení a Návrh, ale Úpravy ne. Než skupinu zúžíš z Úplného řízení na Úpravy, vypiš `WriteSecurity` všech seznamů, které spravuje – nebo jí dej vlastní úroveň „Úpravy + Přepsat chování seznamu“.
 
 ## Symptom
 
@@ -25,7 +25,7 @@ The responses are `403 Access is denied`, although the maintainer's effective pe
 
 ## Cause
 
-`WriteSecurity = 2` means "users can modify only items they created". The common wisdom — repeated in many places — is that **Manage Lists** overrides item-level settings. That is true for **reading**: a user with Manage Lists sees every item on a `ReadSecurity = 2` list. It is **not** true for writing. Measured on SharePoint Online (11 November 2026), same user, same item, created by another account:
+`WriteSecurity = 2` means "users can modify only items they created". The common wisdom — repeated in many places — is that **Manage Lists** overrides item-level settings. It is not true, neither for writing nor for [reading](a-count-over-a-readsecurity-2-list-is-the-readers-share.md). Measured on SharePoint Online (11 November 2026), same user, same item, created by another account:
 
 | User's level on the list | Low mask | Manage Lists | Override List Behaviors | `MERGE` of another user's item |
 |---|---|---|---|---|
@@ -33,6 +33,8 @@ The responses are `403 Access is denied`, although the maintainer's effective pe
 | Custom: Edit + Override List Behaviors | `1011031023` | yes | yes | **204** |
 
 The only difference between the two masks is `0x100` — `CancelCheckout`, shown in the UI as **Override List Behaviors**: *"Discard or check in a document which is checked out to another user, and change or override settings which allow users to read/edit only their own items"*. Full Control and Design carry it, Edit and Contribute do not.
+
+> **Correction (2026-12-31).** Earlier versions of this article said Manage Lists does bypass item-level **read** security. It does not: on two communication sites, an account with Edit on the site, with or without Edit on the list as well, got only its own rows from a `ReadSecurity = 2` list. A team site (`STS#3`) has not been measured this way yet. What Manage Lists does allow is changing `ReadSecurity` and `WriteSecurity` themselves, so neither setting stops somebody with Edit who sets out to get around it.
 
 Full Control hides the problem: it carries every bit, so testing from an owner or administrator account always succeeds. That is also why the dependency appears only on the day you take Full Control away.
 
@@ -73,5 +75,5 @@ Full Control hides the problem: it carries every bit, so testing from an owner o
 
 - **Design** also carries Override List Behaviors and would work, but it adds page customisation and theme rights. The custom level is narrower.
 - `WriteSecurity = 4` ("nobody can modify items") was not measured here. Earlier reports that "Design gets through" are consistent with this finding, because Design carries Override List Behaviors. Don't assume Edit is enough there either — measure it.
-- Item-level **read** (`ReadSecurity = 2`) *is* bypassed by Manage Lists alone. See [A count over a ReadSecurity 2 list is only the reader's share](a-count-over-a-readsecurity-2-list-is-the-readers-share.md).
+- Item-level **read** (`ReadSecurity = 2`) follows the same rule: Manage Lists is not enough, Override List Behaviors is. See [A count over a ReadSecurity 2 list is only the reader's share](a-count-over-a-readsecurity-2-list-is-the-readers-share.md).
 - Related: [WriteSecurity 4 ignores Contribute](write-security-4-needs-managelists.md), [Item-level permission defaults on provisioned lists](../lists/item-level-permissions-defaults-on-provisioned-lists.md).

@@ -4,7 +4,7 @@ short-title: Reader-written counters belong in their own list
 summary: "Views and ratings are written by the reader, so on a `WriteSecurity: 4` content list every click is a swallowed 403 while the UI says thanks"
 tags: [lists, permissions, rest-api, provisioning, ux]
 applies-to: SharePoint Online, SharePoint Server
-last-reviewed: 2026-09-24
+last-reviewed: 2026-12-31
 ---
 
 # View counts and ratings written by readers cannot live in a list only editors may write
@@ -19,7 +19,7 @@ last-reviewed: 2026-09-24
 - Nothing is logged server-side; the browser console shows a `403` at most, and only if somebody left a `console.warn` in.
 - "Most read" lists look plausible but rank the wrong items, because the sample is a handful of admins.
 
-The bug survives testing precisely because whoever tests it holds **Manage Lists**, which bypasses item-level permissions.
+The bug survives testing precisely because whoever tests it is a site owner or administrator, whose Full Control includes **Override List Behaviors**, and that bypasses item-level permissions.
 
 ## Cause
 

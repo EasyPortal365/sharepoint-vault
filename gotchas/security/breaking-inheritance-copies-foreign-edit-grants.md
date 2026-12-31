@@ -1,17 +1,17 @@
 ---
-title: Breaking inheritance copies foreign Edit grants — and Edit defeats item-level security
+title: Breaking inheritance copies foreign Edit grants — and Edit can switch item-level security off
 short-title: Breaking inheritance copies foreign Edit grants
-summary: Another app's groups arrive with `Edit`, which carries ManageLists and bypasses item-level security; break without copying and prune the ACL — but only on a genuinely polluted scope, because `copyRoleAssignments=false` keeps only the caller
+summary: Another app's groups arrive with `Edit`, which carries ManageLists and can switch item-level security off; break without copying and prune the ACL — but only on a genuinely polluted scope, because `copyRoleAssignments=false` keeps only the caller
 tags: [security, permissions, lists, rest-api]
 applies-to: SharePoint Online
-last-reviewed: 2026-09-01
+last-reviewed: 2026-12-31
 ---
 
-# Breaking inheritance copies foreign Edit grants — and Edit defeats item-level security
+# Breaking inheritance copies foreign Edit grants — and Edit can switch item-level security off
 
-> **Bottom line.** `breakroleinheritance(copyRoleAssignments=true)` copies **every** web-level role assignment onto the list, including groups that some other application granted `Edit`. `Edit` carries `ManageLists`, which bypasses item-level security (`ReadSecurity = 2`) — so those users read everybody's "private" items. Break with `copyRoleAssignments=false` and grant the roles yourself, then remove anything that isn't on your allow-list.
+> **Bottom line.** `breakroleinheritance(copyRoleAssignments=true)` copies **every** web-level role assignment onto the list, including groups that some other application granted `Edit`. `Edit` carries `ManageLists`, which lets those users set `ReadSecurity = 2` back to `1` and read everybody's "private" items. Break with `copyRoleAssignments=false` and grant the roles yourself, then remove anything that isn't on your allow-list.
 >
-> **Ve zkratce.** `breakroleinheritance(copyRoleAssignments=true)` zkopíruje na seznam **všechna** oprávnění z webu – včetně skupin, kterým dala `Edit` jiná aplikace. `Edit` nese `ManageLists`, což obchází item-level zabezpečení (`ReadSecurity = 2`), takže si tito lidé přečtou cizí „soukromé“ položky. Lámej dědičnost bez kopírování a role si přiřaď sám; pak odeber vše, co není na bílé listině.
+> **Ve zkratce.** `breakroleinheritance(copyRoleAssignments=true)` zkopíruje na seznam **všechna** oprávnění z webu – včetně skupin, kterým dala `Edit` jiná aplikace. `Edit` nese `ManageLists`, takže tito lidé mohou `ReadSecurity = 2` vrátit na `1` a přečíst si cizí „soukromé“ položky. Lámej dědičnost bez kopírování a role si přiřaď sám; pak odeber vše, co není na bílé listině.
 
 ## Symptom
 
@@ -26,9 +26,9 @@ MyPrivateList — full access: Site Owners, SomeOtherAppAdmins, SomeOtherAppUser
 Two facts that only bite in combination:
 
 1. **`copyRoleAssignments=true` copies everything.** The list starts life with a snapshot of the web's role assignments. If any other solution on that site granted `Edit` to its own SharePoint group at web level, that grant lands on your list too.
-2. **`Edit` includes `ManageLists`, and `ManageLists` ignores item-level security.** `ReadSecurity = 2` restricts *readers*. A principal with `Edit` or `Full Control` is not a reader — it manages the list and sees every item. Demoting Site Members does nothing about the other groups.
+2. **`Edit` includes `ManageLists`, and `ManageLists` controls item-level security.** A principal with `Full Control` sees every item right away (it has Override List Behaviors, `0x100`). A principal with `Edit` gets [only its own rows](../permissions/a-count-over-a-readsecurity-2-list-is-the-readers-share.md) while `ReadSecurity = 2` is set, but it can change that setting on the list. Demoting Site Members does nothing about the other groups.
 
-The result is a list that looks locked down in your own code path and is wide open to a group you never thought about.
+The result is a list that looks locked down in your own code path and can be opened by a group you never thought about.
 
 ## Fix
 
@@ -42,7 +42,8 @@ await post(`${listUrl}/breakroleinheritance(copyRoleAssignments=false,clearSubsc
 await setRole(listUrl, ownersId,   ROLE.fullControl);   // site owners keep managing it
 await setRole(listUrl, membersId,  ROLE.contributor);   // can add their own items…
 await setRole(listUrl, visitorsId, ROLE.reader);        // …ReadSecurity 2 keeps them to their own
-await setRole(listUrl, myTeamId,   ROLE.editor);        // the team that must see everything
+await setRole(listUrl, myTeamId,   ROLE.editPlusOverride); // the team that must see everything: a custom
+                                                        // level, Edit + 0x100 (plain Edit sees own rows only)
 ```
 
 Two guard rails that matter more than they look:
@@ -69,7 +70,7 @@ GET /_api/web/GetList('<server-relative-url>')/roleassignments?$expand=Member,Ro
 GET /_api/web/GetList('<server-relative-url>')/getUserEffectivePermissions(@u)?@u='i:0%23.f|membership|user@contoso.com'
 ```
 
-A regular account should come back with `ViewListItems` + `AddListItems` and **without** `ManageLists`. Note the single encoding of `#` as `%23` — double-encoding returns HTTP 400.
+A regular account should come back with `ViewListItems` + `AddListItems` and **without** `ManageLists` or `CancelCheckout` (`0x100`). Note the single encoding of `#` as `%23` — double-encoding returns HTTP 400.
 
 ## Related
 

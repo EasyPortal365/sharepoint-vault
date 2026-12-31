@@ -105,4 +105,4 @@ GET /_api/web/GetList(@u)/HasUniqueRoleAssignments?@u='/sites/x/Lists/Docs'
 ## Related
 
 - [Get lists by URL, not by title](get-list-by-url-not-by-title.md) — why you end up on the alias form in the first place
-- [`writeSecurity: 4` still needs ManageLists](../permissions/write-security-4-needs-managelists.md) — the other reason a list you "secured" is not secured
+- [WriteSecurity 4 ignores Contribute and Edit](../permissions/write-security-4-needs-managelists.md) — the other reason a list you "secured" is not secured

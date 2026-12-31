@@ -1,10 +1,10 @@
 ---
 title: A library your app provisions inherits the web's write permissions — and that is how an AI grounding source gets poisoned
 short-title: App-provisioned libraries inherit the web's write permissions
-summary: "Any member can upload over REST and poison an AI grounded on that library; `WriteSecurity: 4` does not fix it (Edit includes Manage Lists and bypasses item-level settings) — only unique permissions on the library do"
+summary: "Any member can upload over REST and poison an AI grounded on that library; `WriteSecurity: 4` does not fix it (Edit includes Manage Lists and can switch the setting off) — only unique permissions on the library do"
 tags: [security, provisioning, libraries, search, rag, permissions]
 applies-to: SharePoint Online
-last-reviewed: 2026-08-31
+last-reviewed: 2026-12-31
 ---
 
 # A library your app provisions inherits the web's write permissions
@@ -28,16 +28,16 @@ Two habits meeting:
 
 ## The fix that looks right and mostly is not
 
-The obvious move is `WriteSecurity: 4` on the library — *create and edit: none*. It is one PATCH, it reads back cleanly, and it is **almost useless on a team site**.
+The obvious move is `WriteSecurity: 4` on the library — *create and edit: none*. It is one PATCH, it reads back cleanly, and it is **not a boundary on a team site**.
 
-Item-level permissions are bypassed by anyone holding **Manage Lists** — and that is not just owners. Measured on a real site:
+Item-level settings can be changed by anyone holding **Manage Lists** — and that is not just owners. The levels as read on a real site:
 
 ```
-Members  [Edit] -> bypasses the setting      Visitors [Read] -> setting applies
+Members  [Edit] -> can change the setting    Visitors [Read] -> cannot
 Manage Lists:  Full Control ✅  Design ✅  Edit ✅  |  Contribute ❌  Read ❌
 ```
 
-The built-in **Edit** level includes Manage Lists, and Edit is what the default **Members** group gets on a modern team site. So `WriteSecurity: 4` stops users with **Contribute** and nobody else — while the ordinary member you were worried about uploads happily.
+The built-in **Edit** level includes Manage Lists, and Edit is what the default **Members** group gets on a modern team site. So the ordinary member you were worried about can set `WriteSecurity` back to `1` with one `PATCH`. (On a **list**, Edit alone [doesn't get past](../permissions/write-security-4-needs-managelists.md) `WriteSecurity: 4` while it is set; that takes Override List Behaviors. We haven't measured it on a library.)
 
 **The only boundary that holds is unique permissions on the library:**
 
@@ -109,7 +109,7 @@ GET /_api/web/roleassignments?$expand=Member,RoleDefinitionBindings
     &$select=Member/Title,RoleDefinitionBindings/Name
 ```
 
-Cross that list with the Manage Lists check above. If every group that can already add files holds Edit or higher, the setting excludes nobody and the control is decorative.
+Cross that list with the Manage Lists check above. If every group that can already add files holds Edit or higher, every one of them can switch the setting off and the control is decorative.
 
 Note also that you cannot test enforcement from an owner account: Full Control bypasses item-level permissions by design, so "I could still upload" tells you nothing. Either sign in as a Contribute-level user, or check effective permissions for a specific person without their password:
 
@@ -117,7 +117,7 @@ Note also that you cannot test enforcement from an owner account: Full Control b
 GET /_api/web/getusereffectivepermissions(@u)?@u='i:0%23.f|membership|user@company.com'
 ```
 
-Until you have observed a non-Manage-Lists user being refused, it is a measure, not a proven control — worth a line in your tech-debt list.
+Until you have observed an ordinary user being refused, it is a measure, not a proven control — worth a line in your tech-debt list.
 
 ## Related
 

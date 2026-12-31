@@ -4,21 +4,21 @@ short-title: "`HasUniqueRoleAssignments` proves the break, not the hardening"
 summary: The flag is `true` after the break alone, so verifying on it reports "hardened" over a list whose trim never ran; with the safe `copy=true` form that state is worse than inheritance. Read `roleassignments` and measure `BasePermissions` bits — role names are localised and `RoleTypeKind` misses a customer's own level. The flag itself is readable by a plain member without EnumeratePermissions, so it works as a fail-closed gate in the user's session
 tags: [permissions, security, rest-api, provisioning, verification]
 applies-to: SharePoint Online, SharePoint Server (list/library/item scope)
-last-reviewed: 2026-11-17
+last-reviewed: 2026-12-31
 ---
 
 # `HasUniqueRoleAssignments` proves the break, not the hardening
 
-> **Bottom line.** Hardening a list is three steps — break inheritance, then trim the copied assignments, then verify. `HasUniqueRoleAssignments` flips to `true` after **step one**, so any check that stops there reports "locked" over a list where step two never ran. And because the safe form of the break is `copyRoleAssignments=true`, the half-done state is **worse than plain inheritance**: the copy hands the object its own private grant of Members-with-Edit, which carries `ManageLists` and therefore ignores `ReadSecurity`/`WriteSecurity`. It looks locked, it isn't, and the UI that reads the flag says everything is fine. Verify by reading `roleassignments` and measuring **`BasePermissions` bits**, not the flag and not the role name.
+> **Bottom line.** Hardening a list is three steps — break inheritance, then trim the copied assignments, then verify. `HasUniqueRoleAssignments` flips to `true` after **step one**, so any check that stops there reports "locked" over a list where step two never ran. And because the safe form of the break is `copyRoleAssignments=true`, the half-done state is **worse than plain inheritance**: the copy hands the object its own private grant of Members-with-Edit, which carries `ManageLists` and can therefore switch `ReadSecurity`/`WriteSecurity` off. It looks locked, it isn't, and the UI that reads the flag says everything is fine. Verify by reading `roleassignments` and measuring **`BasePermissions` bits**, not the flag and not the role name.
 >
-> **Ve zkratce.** Zpevnění seznamu má tři kroky – rozbít dědění, prořezat zkopírovaná přiřazení, ověřit. `HasUniqueRoleAssignments` se překlopí na `true` už po **prvním**, takže kontrola, která u něj skončí, hlásí „zamčeno“ nad seznamem, kde druhý krok neproběhl. A protože bezpečná podoba breaku je `copyRoleAssignments=true`, je ten polovičatý stav **horší než prosté dědění**: kopie dá objektu vlastní přiřazení Členů s Úpravami, které nesou `ManageLists`, a tedy obcházejí `ReadSecurity`/`WriteSecurity`. Vypadá zamčeně, zamčený není, a UI čtoucí ten příznak tvrdí, že je vše v pořádku. Ověřuj čtením `roleassignments` a měř **bity `BasePermissions`**, ne příznak a ne název role.
+> **Ve zkratce.** Zpevnění seznamu má tři kroky – rozbít dědění, prořezat zkopírovaná přiřazení, ověřit. `HasUniqueRoleAssignments` se překlopí na `true` už po **prvním**, takže kontrola, která u něj skončí, hlásí „zamčeno“ nad seznamem, kde druhý krok neproběhl. A protože bezpečná podoba breaku je `copyRoleAssignments=true`, je ten polovičatý stav **horší než prosté dědění**: kopie dá objektu vlastní přiřazení Členů s Úpravami, které nesou `ManageLists`, a tedy mohou `ReadSecurity`/`WriteSecurity` vypnout. Vypadá zamčeně, zamčený není, a UI čtoucí ten příznak tvrdí, že je vše v pořádku. Ověřuj čtením `roleassignments` a měř **bity `BasePermissions`**, ne příznak a ne název role.
 
 ## Symptom
 
 An administration screen lists your app's data lists and shows a green "hardened" badge next to each one. The badge is honest about what it measured — and wrong about what it claims:
 
 - users who should only read the list can still edit it;
-- item-level `ReadSecurity: 2` / `WriteSecurity: 2` has no effect at all;
+- item-level `ReadSecurity: 2` / `WriteSecurity: 2` can be switched off by the people it is meant to restrict;
 - re-running the hardening pass silently fixes it, which makes the original failure look like a fluke.
 
 Nothing is logged, because from the code's point of view nothing failed.
@@ -49,8 +49,8 @@ return (await r.json()).HasUniqueRoleAssignments === true;   // ← says "harden
 
 returns `true` over a list whose ACL is a verbatim copy of the site's. Since `Edit` includes
 `ManageLists`, that principal can also flip item-level settings back
-(see [`WriteSecurity: 4` needs ManageLists](write-security-4-needs-managelists.md)) — so the one
-protection the list *did* have is gone too.
+(`ReadSecurity`/`WriteSecurity` are plain list properties, one `PATCH` away) — so the one
+protection the list *did* have doesn't hold either.
 
 ## What to do instead
 
@@ -98,7 +98,7 @@ fail. If removing the trim step still passes, the test is measuring the flag aga
 ## Related
 
 - [Breaking inheritance without copying keeps only you](break-without-copy-keeps-only-you.md) — why `copy=true` is the safe form in the first place.
-- [`WriteSecurity: 4` needs ManageLists](write-security-4-needs-managelists.md) — why the copied `Edit` role also disables item-level settings.
+- [WriteSecurity 4 ignores Contribute and Edit](write-security-4-needs-managelists.md) — which permission bypasses the item-level settings, and why `Edit` doesn't have it.
 - [A one-sided permission check passes on an empty ACL](one-sided-permission-check-passes-on-an-empty-acl.md) — the `unknown` state, from the other direction.
 
 ## Item scope: presence is not the level, and "Limited Access" is not a hole

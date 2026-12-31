@@ -4,7 +4,7 @@ short-title: Self-service list fields are not proof for an admin action
 summary: Request, metadata and steward lists that members can write carry client-written requester, status, user id and e-mail fields; an approver's or admin's click then executes them with elevated delegated rights — take identity from the server Author/Editor stamp, resolve people exactly in Graph by id, treat a client "Failed/Approved" status as no decision, and make the confirmation show exactly what will run
 tags: [permissions, delegated-tokens, confused-deputy, author-editor, graph-users, approvals, spfx]
 applies-to: SharePoint Online — SPFx or Power Apps solutions that keep requests, approvals, group metadata or stewards in a list that ordinary members can edit
-last-reviewed: 2026-11-22
+last-reviewed: 2026-12-31
 ---
 
 # In a self-service list, every field except Author and Editor is a claim — an admin action built on them runs the requester's data with the admin's token
@@ -24,7 +24,7 @@ Four variations seen in one review of admin tools built on lists:
 
 ## Cause
 
-Delegated permissions mean the code runs with whoever clicks. Checks done in the browser ("is the requester the owner?") compare values the requester controls. Item-level security (`ReadSecurity`/`WriteSecurity`) only limits *which* items a user can write — on their own item every column is theirs, and site members with Edit bypass item-level settings entirely.
+Delegated permissions mean the code runs with whoever clicks. Checks done in the browser ("is the requester the owner?") compare values the requester controls. Item-level security (`ReadSecurity`/`WriteSecurity`) only limits *which* items a user can write — on their own item every column is theirs, and site members with Edit can switch the item-level settings off (Manage Lists).
 
 ## What to do
 

@@ -4,7 +4,7 @@ short-title: Effective permissions come as a bitmask
 summary: "`ViewListItems` is bit 0, `Low`/`High` are decimal strings; decode off by one and every ordinary member looks locked out. Sanity-check the decoder against a site admin AND a known Read user"
 tags: [permissions, rest-api, diagnostics, base-permissions]
 applies-to: SharePoint Online, SharePoint 2016+
-last-reviewed: 2026-08-21
+last-reviewed: 2026-12-31
 ---
 
 # Decoding `BasePermissions` off by one turns "Read" into "no access"
@@ -76,4 +76,4 @@ Verify the decoder before you trust a finding: run it against a **site collectio
 - Cross-check anything alarming against the list's `roleassignments?$expand=Member,RoleDefinitionBindings`. When the two disagree, the decoder is the more likely suspect: role assignments are plain text, masks are arithmetic.
 - `getUserEffectivePermissions` is the honest way to answer "what can *they* do?" without borrowing an account. It resolves group membership for you, including claims groups such as *Everyone except external users*.
 - A site collection administrator always returns Full Control regardless of the list's own grants, so they can never be your test subject for a restriction.
-- It answers about *list-level* rights. Item-level read/write settings (`ReadSecurity` / `WriteSecurity` = 2) are **not** reflected in this mask, and a member holding `ManageLists` bypasses them entirely.
+- It answers about *list-level* rights. Item-level read/write settings (`ReadSecurity` / `WriteSecurity` = 2) are **not** reflected in this mask. What bypasses them is `CancelCheckout` (bit 8, `0x100`, *Override List Behaviors*). A member holding only `ManageLists` [doesn't bypass them](../permissions/a-count-over-a-readsecurity-2-list-is-the-readers-share.md), but can change both settings.

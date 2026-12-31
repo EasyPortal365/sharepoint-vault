@@ -4,7 +4,7 @@ short-title: WriteSecurity 4 ignores Contribute and Edit
 summary: Only Override List Behaviors (`CancelCheckout`, in Design and Full Control) overrides the item-level write block, so giving the group Contribute or even Edit still ends in 403; resolve the role by RoleTypeKind, not by its localised name
 tags: [permissions, lists, rest-api, roles, governance]
 applies-to: SharePoint Online
-last-reviewed: 2026-12-26
+last-reviewed: 2026-12-31
 ---
 
 # A list with WriteSecurity 4 ignores Contribute and Edit — only Override List Behaviors gets through
@@ -49,7 +49,7 @@ await post(`${listApi}/roleassignments/addroleassignment(principalid=${gid},role
 
 Two details that decide whether this is correct or a hole:
 
-* **`copyRoleAssignments` depends on what you are protecting.** When you break inheritance to *hide* content, copying is a trap: it brings along every group that had Edit on the web, and Edit carries ManageLists, which walks straight through item-level *read* security. When you break inheritance only to *widen writing* on a list everyone is meant to read, copying is right — dropping the copied assignments would take reading away from everyone else.
+* **`copyRoleAssignments` depends on what you are protecting.** When you break inheritance to *hide* content, copying is a trap: it brings along every group that had Edit on the web, and Edit carries ManageLists, which lets that group change `ReadSecurity` and `WriteSecurity` on the list (it doesn't [bypass item-level *read*](a-count-over-a-readsecurity-2-list-is-the-readers-share.md) by itself). When you break inheritance only to *widen writing* on a list everyone is meant to read, copying is right — dropping the copied assignments would take reading away from everyone else.
 * **Verify by reading the state back**, not by trusting the response codes, and only then remember "done". Both calls need `ManagePermissions`, so an ordinary member silently achieves nothing; a marker written on the strength of a 200 would freeze that state forever.
 
 ## Say it out loud in the UI

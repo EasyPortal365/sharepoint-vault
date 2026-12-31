@@ -1,17 +1,17 @@
 ---
 title: An append-only log that several roles must read can't be split by ReadSecurity – store keyed fingerprints instead of snapshots
 short-title: Append-only log read by many – keyed fingerprints
-summary: "Read-all-but-edit-nothing for one role and own-rows-only for another can't coexist on one list; keep ReadSecurity 1 and put only keyed SHA-256 fingerprints of sensitive values in the rows"
+summary: "Read-all-but-edit-nothing for one role and own-rows-only for another can't coexist on one list with the built-in permission levels; keep ReadSecurity 1 and put only keyed SHA-256 fingerprints of sensitive values in the rows"
 tags: [permissions, item-level, readsecurity, append-only, security, hashing]
 applies-to: SharePoint Online
-last-reviewed: 2026-11-19
+last-reviewed: 2026-12-31
 ---
 
 # An append-only log that several roles must read can't be split by ReadSecurity – store keyed fingerprints instead of snapshots
 
-> **Bottom line.** A typical audit log of approvals: approvers add rows, accounting must read *all* rows (queue, approval state, next batch number) but change nothing. You can't set "accounting reads everything, approvers read only their own" on one list: item-level read (`ReadSecurity = 2`) is bypassed only by a level that can also edit or manage the list. So keep the list at `ReadSecurity = 1` and change *what the row contains*: no readable snapshot of sensitive values, and no plain hash either – a SHA-256 of each value **keyed with a secret of the parent record** that only its readers can see.
+> **Bottom line.** A typical audit log of approvals: approvers add rows, accounting must read *all* rows (queue, approval state, next batch number) but change nothing. With the built-in levels you can't set "accounting reads everything, approvers read only their own" on one list: the only ones that bypass item-level read (`ReadSecurity = 2`), Design and Full Control, can also edit and manage the list. So keep the list at `ReadSecurity = 1` and change *what the row contains*: no readable snapshot of sensitive values, and no plain hash either – a SHA-256 of each value **keyed with a secret of the parent record** that only its readers can see.
 >
-> **Ve zkratce.** Append-only stopa schválení, kterou musí jedna role číst celou a nic v ní neměnit, zatímco jiná má vidět jen své řádky, se na jednom seznamu nastavit nedá: item-level čtení obchází jen úroveň, která zároveň upravuje nebo spravuje seznam. Nech seznam s `ReadSecurity = 1` a změň obsah řádku – místo čitelného snímku citlivých hodnot jen otisk SHA-256 s klíčem nadřazeného záznamu (ne prostý hash).
+> **Ve zkratce.** Append-only stopa schválení, kterou musí jedna role číst celou a nic v ní neměnit, zatímco jiná má vidět jen své řádky, se na jednom seznamu vestavěnými úrovněmi nastavit nedá: item-level čtení z nich obchází jen Návrh a Úplné řízení a ty seznam zároveň upravují a spravují. Nech seznam s `ReadSecurity = 1` a změň obsah řádku – místo čitelného snímku citlivých hodnot jen otisk SHA-256 s klíčem nadřazeného záznamu (ne prostý hash).
 
 ## Symptom
 
@@ -20,11 +20,11 @@ An approval log stores a snapshot of the approved record (company ID, bank accou
 The obvious fix – `ReadSecurity = 2` plus "accounting and admins read everything" – breaks two things:
 
 - Accounting only has *add* rights on the log (append-only). With `ReadSecurity = 2` they now see only their own rows: the approval queue, approval state and anything numbered from the rows (export batch numbers, protocol numbers) silently lose colleagues' rows, and a second accountant gets a batch number that is already taken.
-- Giving accounting a level that bypasses item-level read (Edit, or a custom level with *Manage Lists*) also gives them edit/delete on rows – they could rewrite an approval and its snapshot, which is the forgery the log is meant to catch.
+- Giving accounting a built-in level that bypasses item-level read (Design or Full Control; Edit doesn't) also gives them edit/delete on rows – they could rewrite an approval and its snapshot, which is the forgery the log is meant to catch.
 
 ## Cause
 
-Item-level read on a list is bypassed by *Manage Lists* (measured) and, according to its description, *Override List Behaviors* (not measured) – see [A count over a ReadSecurity 2 list is the reader's share](a-count-over-a-readsecurity-2-list-is-the-readers-share.md). The built-in levels that carry them also carry item editing, and *Manage Lists* in a custom "add only" level would let the user turn off versioning or delete the list. "Reads every row, changes none" and "reads only own rows" therefore can't be configured on the same list with the built-in levels; a custom "Add + Override List Behaviors" level is untested – measure it with `getusereffectivepermissions` under a non-admin account before relying on it.
+Item-level read on a list is bypassed by *Override List Behaviors* (`0x100`, measured), not by *Manage Lists* – see [A count over a ReadSecurity 2 list is the reader's share](a-count-over-a-readsecurity-2-list-is-the-readers-share.md). The built-in levels that carry it also carry item editing and *Manage Lists*, which lets the user turn off versioning or delete the list. "Reads every row, changes none" and "reads only own rows" therefore can't be configured on the same list with the built-in levels. A custom level can do it: "add and read" plus Override List Behaviors showed a reviewer all items, while editing somebody else's item still returned 403 – see [An add-only permission level saves, then reports 403](add-only-permission-level-saves-then-reports-403.md). Test it under a non-admin account before relying on it.
 
 ## Fix
 
