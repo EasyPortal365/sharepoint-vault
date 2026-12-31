@@ -4,7 +4,7 @@ short-title: Actions go before the alias query string
 summary: Appending `/breakroleinheritance(...)` to a `GetList(@u)?@u=...` URL buries the action inside the parameter — splice it in before the `?`
 tags: [rest-api, lists, permissions, spfx]
 applies-to: SharePoint Online, SharePoint Server
-last-reviewed: 2026-08-30
+last-reviewed: 2027-01-01
 ---
 
 # Actions must go before the alias query string, not after the URL
@@ -101,6 +101,24 @@ GET /_api/web/GetList(@u)/HasUniqueRoleAssignments?@u='/sites/x/Lists/Docs'
 ```
 
 `false` after a break you believe succeeded means the request never did what you think. Assert on **state**, not on the absence of an exception — a permission routine that only logs failures will report success forever.
+
+## The same trap with `$select`: a second question mark
+
+The base URL already contains its `?`, so query options are appended with `&`. A habitual `'?$select=...'` produces two question marks and SharePoint answers **400**:
+
+```http
+GET /_api/web/GetList(@u)/items(5)?@u='/sites/x/Lists/Docs'?$select=Title   → 400
+GET /_api/web/GetList(@u)/items(5)?@u='/sites/x/Lists/Docs'&$select=Title   → 200
+```
+
+Two things keep this one hidden. Code that reads a 400 as "the column does not exist yet" sends you looking at the schema. And a unit test whose fake client returns the same row for *any* URL stays green. Make the fake reject what SharePoint rejects:
+
+```typescript
+get: async (url: string) => {
+  if (url.split('?').length !== 2) throw new Error('HTTP 400: ' + url);
+  return ok(row);
+}
+```
 
 ## Related
 
