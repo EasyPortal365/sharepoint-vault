@@ -25,7 +25,7 @@ The app says "you are an administrator", yet the role screen fails for everyone 
 
 ## Cause
 
-Who may edit the members: the group's owner (a user, or the members of the owning group) and site collection admins. A web-level Full Control assignment is not part of that rule.
+Who may edit the members: the group's owner (a user, or the members of the owning group) and site collection admins. A group can also be set so that its own members may edit the membership (`AllowMembersEditMembership`: `true` on the default Members group of the site we checked, `false` on every group created over REST). A web-level Full Control assignment is not part of that rule: Full Control lets you *create* groups and assign permissions, which is why the 403 is surprising.
 
 ```
 GET /_api/web/sitegroups?$select=Id,Title,OwnerTitle,CanCurrentUserEditMembership,Owner/Id,Owner/PrincipalType&$expand=Owner
@@ -39,7 +39,7 @@ GET /_api/web/sitegroups?$select=Id,Title,OwnerTitle,CanCurrentUserEditMembershi
 Make a group the owner. This CSOM request works from the browser with a normal signed-in session; it sets group `OWNER_ID` as the owner of group `GROUP_ID`:
 
 ```xml
-POST <web>/_vti_bin/client.svc/ProcessQuery        Content-Type: text/xml
+POST <web>/_vti_bin/client.svc/ProcessQuery        Content-Type: text/xml, X-RequestDigest: <digest from /_api/contextinfo>
 
 <Request xmlns="http://schemas.microsoft.com/sharepoint/clientquery/2009" SchemaVersion="15.0.0.0" LibraryVersion="16.0.0.0" ApplicationName="app">
   <Actions>
@@ -57,7 +57,7 @@ POST <web>/_vti_bin/client.svc/ProcessQuery        Content-Type: text/xml
 ```
 
 - `ProcessQuery` can return HTTP 200 with an error inside the body. Read `Owner/Id` again and trust only that.
-- Only the current owner or a site collection admin can change the owner. For existing groups, run the repair when such a person opens the app, and keep retrying until the re-read owner matches.
+- For existing groups, run the repair when somebody who may manage the group opens the app, and keep retrying until the re-read owner matches. We ran it as a site collection admin; other callers were not tested.
 - **Whoever owns a group can add themselves to it.** Do not let app administrators own a group that opens something they should not see, such as finance data. Give that one to the site's Owners group.
 - When the current user cannot edit a group, say who can. Read the members of the owning group and show their names instead of a button that ends in 403.
 
