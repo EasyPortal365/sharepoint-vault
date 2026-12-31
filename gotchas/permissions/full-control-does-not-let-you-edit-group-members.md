@@ -59,6 +59,8 @@ POST <web>/_vti_bin/client.svc/ProcessQuery        Content-Type: text/xml, X-Req
 - `ProcessQuery` can return HTTP 200 with an error inside the body. Read `Owner/Id` again and trust only that.
 - For existing groups, run the repair when somebody who may manage the group opens the app, and keep retrying until the re-read owner matches. We ran it as a site collection admin; other callers were not tested.
 - **Whoever owns a group can add themselves to it.** Do not let app administrators own a group that opens something they should not see, such as finance data. Give that one to the site's Owners group.
+- **Never let an empty group own anything, including itself.** On a new site a self-owned "App Admins" group with no members is locked: a site owner with Full Control cannot add the first admin, only a site collection admin can. Keep the site's Owners group as the owner until the first admin exists.
+- Do whatever only the owner may do (for example turning off `OnlyAllowMembersViewMembership`) before you hand the group over. The account that created it loses that right: a `MERGE` on the group returns 403 for a non-owner even with Full Control (measured on three sites).
 - When the current user cannot edit a group, say who can. Read the members of the owning group and show their names instead of a button that ends in 403.
 
 ## Related
