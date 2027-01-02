@@ -2,7 +2,7 @@
 
 Every single thing in the vault, on one page. Section names link to folder READMEs; leaves link straight to the content.
 
-*Last updated: 2027-01-01*
+*Last updated: 2027-01-02*
 
 - 🧰 **[scripts/](scripts/)** — PowerShell scripts with comment-based help, read-only unless stated
   - [Terminal animations](scripts/media/) — the writing scripts as an animated PowerShell console; plain SVG, no JavaScript, respects `prefers-reduced-motion`
@@ -177,6 +177,7 @@ Every single thing in the vault, on one page. Section names link to folder READM
     - [Form header JSON behaves differently from view JSON](gotchas/lists/list-form-header-formatter-differs-from-views.md) — JSON copied from a view into a list form header renders, but setValue buttons are dead, lookupValue is empty, rich text shows raw HTML, and a field hidden from the edit form has no value
     - [Plumsail form restores stale local values](gotchas/lists/plumsail-form-restores-stale-local-values.md) — An edit form kept field values in localStorage per item and restored them over the server data; a disabled rich text field is only covered, so the editor under it stays editable
     - [List rules — scripting, limits and who can delete them](gotchas/lists/list-rules-can-be-scripted-and-any-contributor-can-delete-them.md) — The payloads for `CreateRuleEx`, `GetAllRules` and `DeleteRule`, with what was measured – the person who made the change is notified too, a recipient without access silently gets nothing, scripted changes fire rules, and Contribute is enough to delete someone else's rule
+    - [Clearing a list column leaves the old value in item versions](gotchas/lists/clearing-a-list-column-leaves-the-value-in-item-versions.md) — Lists created over REST have versioning on (50 majors), so a moved or blanked value stays readable in `/versions`; `versions/recycleAll` clears it, `deleteAll` is not implemented; measured
   - **permissions/**
     - [WriteSecurity 4 ignores Contribute and Edit](gotchas/permissions/write-security-4-needs-managelists.md) — Only Override List Behaviors (`CancelCheckout`, in Design and Full Control) overrides the item-level write block, so giving the group Contribute or even Edit still ends in 403; resolve the role by RoleTypeKind, not by its localised name
     - [PermissionKind is 1-based](gotchas/permissions/permissionkind-is-one-based-off-by-one-fakes-a-finding.md) — The flag for kind *k* is `1 << (k - 1)`, so `1 << k` invents a security finding: Contribute appears to hold `ManageLists` (it holds `ViewFormPages`). Calibrate any decoder against a known level first, and note the tell — a decode that yields a role SharePoint does not have
