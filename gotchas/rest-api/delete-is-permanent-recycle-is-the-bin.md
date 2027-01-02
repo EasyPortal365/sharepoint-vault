@@ -4,7 +4,7 @@ short-title: REST `DELETE` on an item is permanent
 summary: The usual delete call skips BOTH recycle bins; `/items(id)/recycle()` is what a “restorable for 93 days” promise needs
 tags: [rest-api, lists, data-loss, retention]
 applies-to: SharePoint Online
-last-reviewed: 2026-12-25
+last-reviewed: 2027-01-02
 ---
 
 # REST `DELETE` on a list item is permanent — `recycle()` is the bin
@@ -72,6 +72,19 @@ POST /_api/web/RecycleBin('<guid>')/restore()
 ```
 
 Measured 2026-12-25 on a list item: the restored item keeps the same `Id`, `Modified` and editor, so lookups and "unchanged since" checks still hold. Before deleting several related items, read `GetList(...)/EffectiveBasePermissions` for every list involved (`DeleteListItems` = `Low & 0x8`) — an append-only list returns 403 to members but works fine for the admin who tests it.
+
+## Microsoft Graph does the opposite
+
+`DELETE /sites/{site-id}/lists/{list-id}/items/{item-id}` in Microsoft Graph **recycles** the item. Measured 2027-01-02 with an app-only identity that holds `Lists.SelectedOperations.Selected` and the `write` role on one list: right after the 204 the item was in the site-collection recycle bin, deleted by "SharePoint App". So a retention job that moves from SharePoint REST to Graph silently keeps the data for up to another 93 days, and the app itself cannot see the bin to notice.
+
+If the data must not outlive the delete and the list has **no versioning**, blank the columns first and delete second:
+
+```http
+PATCH  /sites/{site-id}/lists/{list-id}/items/{item-id}/fields   { "Title": "deleted", "Data": null }
+DELETE /sites/{site-id}/lists/{list-id}/items/{item-id}
+```
+
+Checked by restoring the item from the bin and reading it: the columns were empty. Keep the column your cleanup filters on, so a failed delete is picked up by the next run. With versioning on, the old values stay in the versions and this does not help.
 
 ## Why it bites
 
