@@ -153,7 +153,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Plumsail form restores stale local values](lists/plumsail-form-restores-stale-local-values.md) | An edit form kept field values in localStorage per item and restored them over the server data; a disabled rich text field is only covered, so the editor under it stays editable |
 | [List rules — scripting, limits and who can delete them](lists/list-rules-can-be-scripted-and-any-contributor-can-delete-them.md) | The payloads for `CreateRuleEx`, `GetAllRules` and `DeleteRule`, with what was measured – the person who made the change is notified too, a recipient without access silently gets nothing, scripted changes fire rules, and Contribute is enough to delete someone else's rule |
 | [Clearing a list column leaves the old value in item versions](lists/clearing-a-list-column-leaves-the-value-in-item-versions.md) | A moved or blanked value stays readable in `/versions`; `versions/recycleAll` moves old item versions to the recycle bin, `deleteAll` is not implemented; measured, on lists where nobody had asked for versioning |
-| [List web part title disappears on phones](lists/list-web-part-title-hidden-on-narrow-screens.md) | On narrow screens list titles vanish; add a caption in row 0. `calc()` with `vw` in a formatter blanks the row |
+| [List web part titles vanish while scrolling on phones](lists/list-web-part-titles-vanish-while-scrolling-on-narrow-screens.md) | At phone width titles hide on scroll down and return on scroll up; add a caption in row 0. `calc()` blanks the row |
 
 ### permissions/
 
