@@ -11,7 +11,7 @@ last-reviewed: 2027-01-02
 
 > **Bottom line.** You promise "operational logs are deleted after 30 days", set `retentionInDays: 30` on the Log Analytics workspace, and the workspace reports 30. The logs your Function App writes still live for **90 days**: `AppTraces`, `AppRequests`, `AppDependencies` and the rest of the `App*` tables come with their own 90-day retention, and a table with its own value does not follow the workspace. Set the retention **per table**, turn on `immediatePurgeDataOn30Days`, and check the tables, not the workspace.
 >
-> **Ve zkratce.** Slíbíš „provozní protokoly mažeme po 30 dnech“, nastavíš pracovnímu prostoru Log Analytics `retentionInDays: 30` prostor hlásí 30. Záznamy, které píše tvoje Function App, ale žijí dál **90 dnů**: `AppTraces`, `AppRequests`, `AppDependencies` a ostatní tabulky `App*` mají vlastní uchování 90 dnů a tabulka s vlastní hodnotou se prostorem neřídí. Nastav uchování **na každé tabulce**, zapni `immediatePurgeDataOn30Days` a kontroluj tabulky, ne prostor.
+> **Ve zkratce.** Slíbíš „provozní protokoly mažeme po 30 dnech“, nastavíš pracovnímu prostoru Log Analytics `retentionInDays: 30` a prostor hlásí 30. Záznamy, které píše tvoje Function App, ale žijí dál **90 dnů**: `AppTraces`, `AppRequests`, `AppDependencies` a ostatní tabulky `App*` mají vlastní uchování 90 dnů a tabulka s vlastní hodnotou se prostorem neřídí. Nastav uchování **na každé tabulce**, zapni `immediatePurgeDataOn30Days` a kontroluj tabulky, ne prostor.
 
 ## Check what you really have
 
