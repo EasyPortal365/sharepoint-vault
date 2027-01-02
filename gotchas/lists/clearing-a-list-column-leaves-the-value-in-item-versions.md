@@ -1,7 +1,7 @@
 ---
 title: Clearing a list column leaves the old value in the item's version history
 short-title: Clearing a list column leaves the old value in item versions
-summary: "Lists created over REST have versioning on (50 majors), so a moved or blanked value stays readable in `/versions`; `versions/recycleAll` clears it, `deleteAll` is not implemented; measured"
+summary: "A moved or blanked value stays readable in `/versions`; `versions/recycleAll` moves old item versions to the recycle bin, `deleteAll` is not implemented; measured, on lists where nobody had asked for versioning"
 tags: [lists, versioning, rest-api, privacy, permissions, recycle-bin, cleanup]
 applies-to: SharePoint Online
 last-reviewed: 2027-01-02
@@ -17,7 +17,7 @@ last-reviewed: 2027-01-02
 
 You rewrote a column so that readers no longer see the sensitive part, checked the item, and the value is gone. A reader opens the version history — or asks for `/versions` — and gets the whole original back.
 
-It is easy to miss because nobody turned versioning on. Lists an app creates over REST can have it anyway; on the tenant measured here, every one of them reported `EnableVersioning: true` and `MajorVersionLimit: 50`, although the provisioning code never mentioned versioning. Check it, do not assume it:
+It is easy to miss because nobody turned versioning on. Lists an app creates over REST can have it anyway; on the tenant measured here, all five lists checked reported `EnableVersioning: true` and `MajorVersionLimit: 50`, although the code that created them never mentioned versioning. Check it, do not assume it:
 
 ```http
 GET /_api/web/GetList('/sites/team/Lists/Requests')?$select=EnableVersioning,MajorVersionLimit
@@ -46,9 +46,10 @@ One trap while testing: `DELETE` on a version that no longer exists also returns
 3. Only then overwrite the original column.
 4. `versions/recycleAll` on the same item, and treat a failure as "not done", not as a warning.
 
-The recycled versions are still in the site recycle bin for the retention window. Site collection administrators and the person who recycled them can see them there; ordinary readers cannot. If that is not acceptable, empty those entries as well.
+The recycled versions stay in the site recycle bin for up to 93 days. Site collection administrators can read and restore them there. Who else sees them was not measured here, so check the recycle bin under a reader account, and delete those entries from the bin if the value must be gone for good.
 
 ## Related
 
+- [Read includes old versions, and Contribute includes delete](../permissions/read-includes-old-versions-and-contribute-includes-delete.md)
 - [A version is a full copy, not a delta](a-version-is-a-full-copy-not-a-delta.md)
 - [`RecycleByID` sends a file version to the recycle bin](../rest-api/recycle-file-versions-instead-of-deleting-them.md)

@@ -152,7 +152,7 @@ Every article carries frontmatter with `tags` and `applies-to`, so repo search g
 | [Form header JSON behaves differently from view JSON](lists/list-form-header-formatter-differs-from-views.md) | JSON copied from a view into a list form header renders, but setValue buttons are dead, lookupValue is empty, rich text shows raw HTML, and a field hidden from the edit form has no value |
 | [Plumsail form restores stale local values](lists/plumsail-form-restores-stale-local-values.md) | An edit form kept field values in localStorage per item and restored them over the server data; a disabled rich text field is only covered, so the editor under it stays editable |
 | [List rules — scripting, limits and who can delete them](lists/list-rules-can-be-scripted-and-any-contributor-can-delete-them.md) | The payloads for `CreateRuleEx`, `GetAllRules` and `DeleteRule`, with what was measured – the person who made the change is notified too, a recipient without access silently gets nothing, scripted changes fire rules, and Contribute is enough to delete someone else's rule |
-| [Clearing a list column leaves the old value in item versions](lists/clearing-a-list-column-leaves-the-value-in-item-versions.md) | Lists created over REST have versioning on (50 majors), so a moved or blanked value stays readable in `/versions`; `versions/recycleAll` clears it, `deleteAll` is not implemented; measured |
+| [Clearing a list column leaves the old value in item versions](lists/clearing-a-list-column-leaves-the-value-in-item-versions.md) | A moved or blanked value stays readable in `/versions`; `versions/recycleAll` moves old item versions to the recycle bin, `deleteAll` is not implemented; measured, on lists where nobody had asked for versioning |
 
 ### permissions/
 
